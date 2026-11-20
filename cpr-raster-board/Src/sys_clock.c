@@ -17,8 +17,7 @@ void SystemClock_Config(void)
 {
     /* Enable HSE */
     RCC->CR |= RCC_CR_HSEON;
-    while (!(RCC->CR & RCC_CR_HSERDY))
-        ;
+    while (!(RCC->CR & RCC_CR_HSERDY));
 
     /* Flash latency: 2 wait states for 72MHz */
     FLASH->ACR = FLASH_ACR_PRFTBE | FLASH_ACR_LATENCY_2;
@@ -29,13 +28,11 @@ void SystemClock_Config(void)
 
     /* Enable PLL */
     RCC->CR |= RCC_CR_PLLON;
-    while (!(RCC->CR & RCC_CR_PLLRDY))
-        ;
+    while (!(RCC->CR & RCC_CR_PLLRDY));
 
     /* Switch SYSCLK to PLL */
     RCC->CFGR |= RCC_CFGR_SW_PLL;
-    while ((RCC->CFGR & RCC_CFGR_SWS_MASK) != RCC_CFGR_SWS_PLL)
-        ;
+    while ((RCC->CFGR & RCC_CFGR_SWS_MASK) != RCC_CFGR_SWS_PLL)s;
 }
 
 /**
