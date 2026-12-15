@@ -56,8 +56,9 @@ int main(void)
   MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
 
-
+  /* 模拟人有线连接的串口 */
   uart3_decodeThread_Init();
+  /* 接光栅板 */
   uart2_decodeThread_Init();
 
   adc128s102_spi_init();
@@ -69,6 +70,7 @@ int main(void)
   bsp_mpu6xxx_calibrate_Thread_Init();
   mpu6xxxParameter.if_start_gyro_cali_process = 1;
 
+  /* 瞳孔GPIO初始化 */
   Pupil_GPIO_Init();
   Hard_Thread_Init();
 
