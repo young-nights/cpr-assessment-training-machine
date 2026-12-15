@@ -61,7 +61,7 @@ CPR(Cardiopulmonary Resuscitation)心肺复苏训练考核系统是一套用于�
 │   │  (STM32)     │                                 │  Mainboard │   │
 │   │              │── UART2 (115200)──►┌──────────┐ │  板(STM32) │   │
 │   │              │                   │ Raster 板│ │            │   │
-│   │              │◄── UART2 ──────────│ (STM8)   │ │            │   │
+│   │              │◄── UART2 ──────────│ (STM32)  │ │            │   │
 │   └──────────────┘                   └──────────┘ │            │   │
 │         │           RS485 (有线备用)               │            │   │
 │         └──────────────────────────────────────────►│            │   │
@@ -82,7 +82,7 @@ CPR(Cardiopulmonary Resuscitation)心肺复苏训练考核系统是一套用于�
 | **Sensor 板** | STM32 (Cortex-M) | RT-Thread | nRF24L01 (SPI), UART2/UART3, RS485, I2C |
 | **Mainboard 板** | STM32 (Cortex-M) | RT-Thread | nRF24L01 (SPI), RS232, RS485, SPI (TM1629A) |
 | **Remote 板** | STM32 (Cortex-M) | RT-Thread + LVGL | nRF24L01 (SPI), I2C (FT6336U), SPI (ST7789) |
-| **Raster 板** | STM8 | 裸机 (Bare-metal) | UART1 |
+| **Raster 板** | STM32F103C6T6 | 裸机 (Bare-metal) | UART1 |
 
 ---
 
@@ -328,7 +328,7 @@ cpr-remote-device/applications/
 - 纯脉冲数据采集与增量上报
 - 通过 UART1 将实时数据和成绩数据发送给 Sensor 板
 
-**平台**:STM8S 裸机(无 RTOS),纯中断驱动。
+**平台**:STM32F103C6T6 裸机(无 RTOS),纯中断驱动。
 
 #### 物理结构
 
@@ -492,7 +492,7 @@ cpr-raster-board/
               ▼             ▼            ▼           │             │
      ┌─────────────┐  ┌──────────┐  ┌──────────┐    │             │
      │  Raster 板  │  │ Sensor板 │  │ Remote板 │    │             │
-     │  (STM8)     │  │ (STM32)  │  │ (STM32)  │    │             │
+     │  (STM32)    │  │ (STM32)  │  │ (STM32)  │    │             │
      │             │  │          │  │ LVGL GUI │    │             │
      │ UART ───────┼──│ UART2    │  │          │    │             │
      └─────────────┘  │    ▲     │  └──────────┘    │             │
@@ -767,7 +767,7 @@ typedef struct __attribute__((packed)) {
 
 **数据流向**:
 ```
-STM8 光栅板 (纯采集)
+STM32 光栅板 (纯采集)
     │ UART1 发送原始脉冲增量帧 (8 Bytes, 每100ms)
     ▼
 Sensor 板 (UART2 接收, 累加脉冲, 计算深度, 执行全部成绩计算)
@@ -969,7 +969,7 @@ Mainboard评分运算 → 判断7个按压位置状态
 #### 6.3.5 成绩单数据流向
 
 ```
-STM8 光栅板(纯脉冲采集)
+STM32 光栅板(纯脉冲采集)
     ↓ UART 串口(115200, 8字节脉冲增量帧, 每100ms)
 Sensor 板(接收原始数据, 累加脉冲, 执行全部成绩计算)
     ↓ nRF24L01 成绩数据上报
@@ -1216,7 +1216,7 @@ DM32 热敏打印机(用户触发打印)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    Raster STM8 主循环                            │
+│                    Raster STM32 主循环                           │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  中断服务 (EXTI)                                                 │

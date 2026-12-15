@@ -1,10 +1,11 @@
 # 光栅板 ↔ Sensor ↔ Mainboard 数据链路开发规划
 
-- **版本**: v2.0
-- **日期**: 2026-09-27
+- **版本**: v2.1
+- **日期**: 2026-12-16
 - **范围**: 从光栅板数据采集到 Mainboard 实时显示的完整数据链路
-- **数据流**: `光栅板(Raster) → Sensor → Mainboard`
-- **进度**: 连接/控制指令已完成 | 数据采集→显示→成绩 待打通
+- **数据流**: `光栅板(Raster) → Sensor → Mainboard`（控制反向：`Mainboard → Sensor → Raster`）
+- **进度**: 连接/开始指令已完成 | 停止/复位指令、控制链联动、数据采集→显示→成绩 待打通
+- **v2.1 变更**: 原任务1（Raster↔Sensor 链路验证）与任务2（开始/停止联动）合并为任务1——两者同属一条端到端控制链，必须先打通 Mainboard↔Sensor 通信，Sensor 才能接收并转发开始/停止指令到 Raster
 
 ---
 
@@ -12,7 +13,7 @@
 
 ```
 光栅板(Raster)              Sensor 板                    Mainboard 板
-STM8S003F3                  STM32F103RC                  STM32F103ZE
+STM32F103C6T6               STM32F103RC                  STM32F103ZE
 ───────────                 ───────────                  ───────────
 A/B相中断计数                UART2 接收解析                NRF24L01 接收
     │                           │                            │
@@ -75,9 +76,9 @@ CHK:   Byte[0]~[5] 累加和
 
 ### 2.3 待完善项
 
-- [ ] **传感器验证**: 光栅板上电→Sensor 接收脉冲帧→深度值正确（硬件测试）
-- [ ] **开始/停止联动**: Sensor 收到 Mainboard 开始指令后发送 Raster 开始帧
-- [ ] **停止联动**: Sensor 收到 Mainboard 停止指令后发送 Raster 停止帧
+- [ ] **端到端控制链**: Mainboard 开始/停止/复位 → Sensor 转发 → Raster 响应（见任务1，含硬件验证）
+- [ ] **停止/复位指令**: CMD=0x07/0x08 双端实现（任务1 阶段A）
+- [ ] **Sensor 命令接入**: NRF 命令处理流程调用 `USART2_Send_Start/Stop_To_Raster()`（任务1 阶段B）
 - [ ] **模式切换集成**: 三路联合判别结果驱动 Raster 模式切换（已在 `uart2_protocol.c` 实现）
 
 ---
@@ -111,37 +112,53 @@ CHK:   Byte[0]~[5] 累加和
 
 ## 四、开发任务（按依赖顺序）
 
-### 任务 1: Raster↔Sensor 数据采集链路验证 ⭐前提
+### 任务 1: Mainboard → Sensor → Raster 控制链打通与验证 ⭐前提
 
-> **临床意义**: 施救者按压胸部 → 光栅编码器检测 → Sensor 计算深度/频率。这是所有临床数据的**源头**。
+> **临床意义**: 施救者在 Mainboard 按"开始"→ Sensor 启动采集 → Raster 开始计数；按"停止"→ 全链路停止。这是所有临床数据采集的**生命周期开关**，也是后续实时显示/成绩上报的基础。
+>
+> **合并说明**（v2.1）: 原"任务1 Raster↔Sensor 链路验证"与"任务2 开始/停止联动"合并。二者不可割裂——Raster 的开始/停止帧由 Sensor 转发，而 Sensor 只有在 Mainboard↔Sensor NRF24 通信就绪、且命令处理流程接入后才能下发；验证也必须沿 `Mainboard → Sensor → Raster → Sensor → Mainboard` 整条链路做，单独测 Raster↔Sensor 直连无法覆盖真实业务路径。
 
-**当前状态**: 代码已实现（Raster 发送 + Sensor 解析），需**硬件联调验证**
+**依赖前提**:
+1. Mainboard ↔ Sensor NRF24 连接建立（CMD=0x01 连接请求，✅ 已完成）
+2. Mainboard → Sensor 开始指令通路（CMD=0x02，✅ 已完成）
+3. Mainboard → Sensor 停止/复位指令（CMD=0x07/0x08，❌ 待实现——见任务矩阵）
 
-**验证步骤**:
-1. 光栅板上电 → 进入 IDLE 状态
-2. Sensor 发送开始帧 → Raster 进入 ACTIVE，每 100ms 发送脉冲帧
-3. 手动移动栅格条 → Sensor `g_raster_press_cumulative` 正确累加
-4. Sensor 发送模式切换帧 → Raster 正确切换按压/吹气/空闲模式
-5. Sensor 发送停止帧 → Raster 回到 IDLE
+**当前状态**:
+| 环节 | 状态 |
+|------|------|
+| Raster 发送脉冲帧 + Sensor 解析累加 | 代码 ✅，待硬件验证 |
+| Sensor → Raster 开始/停止/模式切换帧 | 代码 ✅（`USART2_Send_Start_To_Raster()` 等） |
+| Sensor 收到 NRF 开始/停止 → 调用上述发送函数 | ❌ **未接入 NRF 命令处理流程** |
+| Mainboard → Sensor 停止(CMD=0x07)/复位(CMD=0x08) | ❌ 双端未实现 |
 
-**验证标准**: TC-RASTER-006~013 + TC-PRESS-004~008
+**实施步骤**（按序推进，每步验证通过后再进下一步）:
+
+**阶段 A — 补齐 Mainboard ↔ Sensor 停止/复位指令**
+1. Sensor 端：实现 CMD=0x07 停止、CMD=0x08 复位的接收处理
+2. Mainboard 端：实现 CMD=0x07/0x08 的发送
+3. 验证：Mainboard 发停止/复位 → Sensor 正确响应
+
+**阶段 B — Sensor 命令处理接入 Raster 转发**
+4. Sensor 收到 Mainboard `START_CMD(0x02)` → 调用 `USART2_Send_Start_To_Raster()`
+5. Sensor 收到 Mainboard `STOP_CMD(0x07)` → 调用 `USART2_Send_Stop_To_Raster()`
+6. Sensor 收到 Mainboard `RESET_CMD(0x08)` → 发送停止帧 + 清零累计数据
+7. 代码自审 + 编译通过
+
+**阶段 C — 端到端硬件联调验证**
+8. 光栅板上电 → IDLE；Mainboard↔Sensor 连接建立
+9. Mainboard 发开始 → Sensor 转发开始帧 → Raster 进 ACTIVE，每 100ms 发脉冲帧
+10. 手动移动栅格条 → Sensor `g_raster_press_cumulative` 正确累加
+11. 模式切换（按压/吹气/空闲）→ Raster 正确响应 CMD=0x11
+12. Mainboard 发停止 → Sensor 转发停止帧 → Raster 回 IDLE，脉冲帧停发
+13. Mainboard 发复位 → Sensor 清零累计值，链路回到初始态
+
+**验证标准**: TC-START-003/006/009 + TC-RASTER-006~013 + TC-RASTER-010 + TC-PRESS-004~008 + TC-BLOW-004~005
+
+**完成标志**: Mainboard 按开始/停止/复位，全链路（含 Raster 状态与 Sensor 累计值）行为与预期一致。
 
 ---
 
-### 任务 2: Sensor 开始/停止→Raster 联动
-
-> **临床意义**: Mainboard 按"开始"→ Sensor 启动采集 → Raster 开始计数；按"停止"→ 全链路停止。
-
-**当前状态**: `USART2_Send_Start_To_Raster()` / `USART2_Send_Stop_To_Raster()` 已实现，但**未接入 NRF 命令处理流程**
-
-**实施步骤**:
-1. Sensor 收到 Mainboard `START_CMD(0x02)` → 调用 `USART2_Send_Start_To_Raster()`
-2. Sensor 收到 Mainboard `STOP_CMD(0x07)` → 调用 `USART2_Send_Stop_To_Raster()`
-3. Sensor 收到 Mainboard `RESET_CMD(0x08)` → 发送停止帧 + 清零数据
-
----
-
-### 任务 3: Sensor 实时数据上报→Mainboard
+### 任务 2: Sensor 实时数据上报→Mainboard
 
 > **临床意义**: 按压深度/频率实时传到 Mainboard 数码管/光条，施救者看到"操作→反馈"闭环。
 
@@ -156,7 +173,7 @@ CHK:   Byte[0]~[5] 累加和
 
 ---
 
-### 任务 4: Mainboard 定时回调+显示
+### 任务 3: Mainboard 定时回调+显示
 
 > **临床意义**: 数码管显示按压频率、光条显示按压深度、倒计时显示剩余时间。
 
@@ -169,7 +186,7 @@ CHK:   Byte[0]~[5] 累加和
 
 ---
 
-### 任务 5: 成绩数据上报
+### 任务 4: 成绩数据上报
 
 > **临床意义**: 训练结束→成绩单→临床能力评定。
 
@@ -205,16 +222,19 @@ CHK:   Byte[0]~[5] 累加和
 ## 六、开发顺序
 
 ```
-任务1 (Raster↔Sensor 验证)    ←── 前提，确保数据源头正确
+任务1 (控制链打通: MB→Sensor→Raster)
+  阶段A 补齐停止/复位指令 (MB↔Sensor)
+  阶段B Sensor 命令处理接入 Raster 转发
+  阶段C 端到端硬件联调验证        ←── 前提，采集生命周期可控
      │
-任务2 (开始/停止联动)          ←── 联动控制采集生命周期
+任务2 (实时数据上报)              ←── 数据流入 Mainboard
      │
-任务3 (实时数据上报)           ←── 数据流入 Mainboard
+任务3 (Mainboard 显示)            ←── 施救者看到反馈
      │
-任务4 (Mainboard 显示)         ←── 施救者看到反馈
-     │
-任务5 (成绩上报)               ←── 训练结束输出成绩单
+任务4 (成绩上报)                  ←── 训练结束输出成绩单
 ```
+
+> 任务1 内部阶段 A→B→C 严格串行：未打通 Mainboard↔Sensor 停止/复位前，不接入 Raster 转发；未完成代码接入前，不做端到端联调。
 
 ---
 
@@ -222,8 +242,7 @@ CHK:   Byte[0]~[5] 累加和
 
 | 任务 | 测试用例 |
 |------|---------|
-| 任务1 Raster↔Sensor | TC-RASTER-001~015 + TC-PRESS-004~008 + TC-BLOW-004~005 |
-| 任务2 联动 | TC-START-003/006/009 + TC-RASTER-010 (停止) |
-| 任务3 实时数据 | TC-PRESS-003 (位置上报) |
-| 任务4 显示 | TC-MAIN-PER-008~009 |
-| 任务5 成绩 | TC-CALC-001~019 + TC-MAIN-PER-013~014 |
+| 任务1 控制链（含原任务1+2） | TC-START-003/006/009 + TC-RASTER-001~015 + TC-PRESS-004~008 + TC-BLOW-004~005 |
+| 任务2 实时数据 | TC-PRESS-003 (位置上报) |
+| 任务3 显示 | TC-MAIN-PER-008~009 |
+| 任务4 成绩 | TC-CALC-001~019 + TC-MAIN-PER-013~014 |

@@ -16,7 +16,7 @@
 ## 2. 事实源层级（硬件接口）
 
 - 现状基准：`docs/hardware-interface-as-built.md`（代码反推，逐项标注 ✅已实现 / ⚠️仅定义零调用 / ❌缺失 / ❓存疑）
-- 硬件配置金标准：各板 `cubemx/cubemx.ioc` + `cubemx/MDK-ARM/*.uvprojx`；cpr-raster-board 例外——金标准为 `MDK_Project/raster_project.ewp`（IAR EWSTM8 工程，`MDK_*` 目录名是历史命名，不代表工具链）
+- 硬件配置金标准：各板 `cubemx/cubemx.ioc` + `cubemx/MDK-ARM/*.uvprojx`；cpr-raster-board 例外——无 cubemx 工程，金标准为 `cpr-raster-board/CMakeLists.txt` + `Makefile` + `Inc/raster_sys.h`（2026-10-21 提交 `0776a4b` 起由 STM8S + IAR 迁移为 STM32F103C6T6 裸机 + CMake，`MDK_Project/raster_project.ewp` 已不存在）
 - 设计目标文档：`docs/硬件资源.md`（2026-09-20 由 hardware-interface.md 更名，内容与原文逐字节一致，仍为 2026-05-20 v1.0 三板口径，含 as-built 第 3 章所列 18 项漂移，待修订）、`docs/cpr_business_framework.md` —— 与 as-built 冲突时以 as-built 为准。`docs/hardware-interface.md`/`.en.md` 已于 2026-09-20 删除
 - 禁止依据设计文档声称"代码已有某外设/引脚"；接入新硬件前先查 as-built 的实现状态列
 
@@ -30,7 +30,7 @@
 
 - 文档不得引用不存在的源码文件或未配置的引脚（教训：docs 三处引用 `bsp_oled_eye.c`，仓库零命中；README 写 remote=STM32F103RGTx，.ioc 实证 STM32F103RFT6）
 - 测试用例表的期望值与日志文案必须与代码实际行为一致后才可勾选（教训：TC-START-005 期望 level=0+日志"眼部状态(濒死)"，代码实际发 level=1+日志"灯光亮度1"）
-- 源码注释与代码矛盾时以代码为准并即刻修正注释（已知待修：raster `app_usart.c` 注释 PA4/PA5 vs 代码实际 PD6=RX/PD5=TX；`app_sys.c` 注释 STM8S003F6P6 vs 工程 STM8S003F3）
+- 源码注释与代码矛盾时以代码为准并即刻修正注释（历史教训：raster 旧 STM8 工程 `app_usart.c`/`app_sys.c` 注释与工程不符；该板已于 2026-10-21 迁移为 STM32F103C6T6，旧文件已不存在）
 - 新增或修改外设驱动后，必须同步更新 `docs/hardware-interface-as-built.md` 对应行的引脚依据与实现状态
 - sensor 板设计外设（nRF24/MPU6050/CC6201/电机/压电/OLED/光栅 UART）在 .ioc 中零配置，docs 给出的引脚无代码依据——补硬件时必须走 CubeMX/工程重新配置，禁止直接按 docs 引脚接线
 

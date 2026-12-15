@@ -15,7 +15,7 @@
          └────────────── UART 脉冲 ────────────────────────┘
                   ┌─────────────────────────────┐
                   │        光栅板                │
-                  │ STM8S 裸机 (IAR)             │
+                  │ STM32F103C6T6 裸机 (CMake)   │
                   │ 光栅编码器 (A/B相中断)      │
                   └─────────────────────────────┘
                                                          NRF24L01
@@ -32,7 +32,7 @@
 | 板名 | MCU | 角色 | 关键外设 |
 |------|-----|------|----------|
 | sensor | STM32F103RC LQFP64 | 姿态/力采集 | MPU6050(I2C PB6/7), ADS1115(I2C), ADC128(SPI), RS485(UART3 PA10/9), WS2812B(PB1 DMA) |
-| raster | STM8S | 深度编码 | GPIO中断(A/B相), UART1 输出脉冲 |
+| raster | STM32F103C6T6 | 深度编码 | GPIO中断(A/B相), UART1 输出脉冲 |
 | main-display | STM32F103ZE LQFP144 | 评估/显示 | 数码管/LED光条, DM32打印机, WT588D语音, RS485/RS232, NRF24L01 |
 | remote | STM32F103RG LQFP64 | 交互 | ST7789 LCD(SPI), FT6336U触控(I2C), NRF24L01, ADC电池 |
 
