@@ -36,6 +36,7 @@ void nRF24L01_Thread_entry(void* parameter)
         LOG_E("LOG:%d. nrf24 malloc error.",Record.ulog_cnt++);
     }
     else{
+        rt_memset(_nrf24, 0, sizeof(struct nRF24L01_STRUCT));
         LOG_I("LOG:%d. nrf24 malloc successful.",Record.ulog_cnt++);
     }
 

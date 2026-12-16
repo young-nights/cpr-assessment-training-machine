@@ -244,6 +244,22 @@ void nrf24l01_protocol_operation(uint8_t* CmdBuf, cpr_src_type_t src)
                     rt_kprintf("Receive：接收到从主板发来的开始指令.\n");
                     Record.nrf_rec_start_cmd = 1;
                     Flag.start = *(CmdBuf + 6);
+                    USART2_Send_Start_To_Raster();
+                }break;
+
+                case FRAME_NRF24_STOP_CMD:
+                {
+                    rt_kprintf("Receive：接收到从主板发来的停止指令.\n");
+                    Flag.start = 0;
+                    USART2_Send_Stop_To_Raster();
+                }break;
+
+                case FRAME_NRF24_RESET_CMD:
+                {
+                    rt_kprintf("Receive：接收到从主板发来的复位指令.\n");
+                    Flag.start = 0;
+                    USART2_Send_Stop_To_Raster();
+                    UART2_Raster_Data_Reset();
                 }break;
 
                 case FRAME_NRF24_ASK_SHOKE_SENSOR_CMD:

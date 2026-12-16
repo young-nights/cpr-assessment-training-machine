@@ -252,7 +252,8 @@ void uart2_thread_entry(void* parameter)
                         parse_idx = 0;
                     } else {
                         parse_buf[parse_idx++] = recDat;
-                        if (parse_idx >= (parse_len + 1)) {
+                        /* parse_len+2: LEN already stored at [0]; need parse_len data bytes + CHK */
+                        if (parse_idx >= (parse_len + 2)) {
                             parse_state = PARSE_WAIT_TAIL;
                         }
                         if (parse_idx >= sizeof(parse_buf)) {
@@ -332,6 +333,22 @@ void USART2_Send_Start_To_Raster(void)
     rt_kprintf("UART2 Send START to Raster (cumulative cleared)\n");
 }
 
+
+/**
+  * @brief  Clear all raster accumulated data (called on RESET CMD 0x08)
+  * @param  None
+  * @retval None
+  */
+void UART2_Raster_Data_Reset(void)
+{
+    g_raster_press_cumulative = 0;
+    g_raster_blow_cumulative = 0;
+    g_raster_press_dir = 0;
+    g_raster_blow_dir = 0;
+    g_raster_press_depth_01mm = 0;
+    g_raster_blow_depth_01mm = 0;
+    rt_kprintf("UART2 Raster data cleared\n");
+}
 
 /**
   * @brief  发送停止指令到光栅板

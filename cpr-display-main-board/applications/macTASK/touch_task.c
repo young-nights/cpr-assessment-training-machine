@@ -9,6 +9,9 @@
  */
 #include "bsp_sys.h"
 
+/* 3-step send sequence counter, defined in mainboard_nrf24l01_task.c */
+extern char send_step_nums;
+
 
 #define TOUCH_KEY_TOTAL  14
 #define DEBOUNCE_TIME_MS    30      // 消抖时间 30ms
@@ -158,6 +161,12 @@ void Touch_Key_Event_Handler(Touch_Type_et key, rt_uint8_t event)
         MySysCfg.reset_press_cnt = 0;
         MySysCfg.setting_mode = 0;
 
+        /* Same as Remote start path: re-arm the 3-step send sequence */
+        Record.sensor_start_cmd_ack = 0;
+        Record.sensor_wsrgb_cmd_ack = 0;
+        Record.sensor_motor_cmd_ack = 0;
+        send_step_nums = 0;
+
         // 语音播报：开始工作
         WT588D_Set_Cmd(WT588D_ADDR_VOICE_2);
 
@@ -181,6 +190,7 @@ void Touch_Key_Event_Handler(Touch_Type_et key, rt_uint8_t event)
         MySysCfg.start_press_cnt = 0;
         MySysCfg.reset_press_cnt = 1;
         Record.remote_start_ack_pending = 1;  // Notify Remote on status change
+        Record.sensor_reset_cmd_pending = 1;  // Notify Sensor to stop + clear data (CMD 0x08)
         // 语音播报：复位
         WT588D_Set_Cmd(WT588D_ADDR_VOICE_3);
 

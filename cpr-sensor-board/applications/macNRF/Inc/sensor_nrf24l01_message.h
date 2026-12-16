@@ -46,6 +46,8 @@ typedef struct nRF24L01_STRUCT *nrf24_t;
 #define      FRAME_NRF24_ACK_WS2812B_LEVEL_CMD                   (0x04)      // 回应：眼灯挡位
 #define      FRAME_NRF24_ACK_MOTOR_STATUS_CMD                    (0x05)      // 回应：空心杯电机工作模式（脉搏检测）
 #define      FRAME_NRF24_ASK_CC6201_CMD                          (0x06)      // 设置：磁传感器工作状态（异物检测）
+#define      FRAME_NRF24_STOP_CMD                                (0x07)      // 设置：停止采集（保留数据）
+#define      FRAME_NRF24_RESET_CMD                               (0x08)      // 设置：复位（停止+清零数据）
 
 
 

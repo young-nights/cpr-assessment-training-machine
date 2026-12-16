@@ -326,6 +326,34 @@ void nRF24L01_Data_Transmit_Thread_entry(void* parameter)
 
     for(;;)
     {
+        /* 停止/复位指令：事件触发，任意状态下都允许发送 */
+        if(Record.sensor_stop_cmd_pending == 1)
+        {
+            Record.sensor_stop_cmd_pending = 0;
+            if(nrf24l01_send_with_retry(_nrf24, Order_nRF24L01_SEND_To_Sensor_Stop, NRF24_PIPE_1, 1) == RT_EOK) {
+                LOG_I("mainboard sent STOP(0x07) to sensor OK");
+            } else {
+                LOG_E("mainboard sent STOP(0x07) to sensor FAIL");
+            }
+        }
+        if(Record.sensor_reset_cmd_pending == 1)
+        {
+            Record.sensor_reset_cmd_pending = 0;
+            if(nrf24l01_send_with_retry(_nrf24, Order_nRF24L01_SEND_To_Sensor_Reset, NRF24_PIPE_1, 1) == RT_EOK) {
+                LOG_I("mainboard sent RESET(0x08) to sensor OK");
+            } else {
+                LOG_E("mainboard sent RESET(0x08) to sensor FAIL");
+            }
+        }
+
+        /* 会话正常结束（start_status 1→2）时补发停止指令 */
+        static uint8_t prev_start_status = 0;
+        if(prev_start_status == 1 && MySysCfg.start_status == 2)
+        {
+            Record.sensor_stop_cmd_pending = 1;
+        }
+        prev_start_status = MySysCfg.start_status;
+
         if(MySysCfg.start_status == 1)
         {
             // --------------------------------------------------------------------

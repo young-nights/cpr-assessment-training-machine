@@ -10,6 +10,8 @@
 
 #include "bsp_typedef.h"
 
+extern char send_step_nums;   /* defined in mainboard_nrf24l01_task.c */
+
 
 // 与nRF24L01通讯相关的全局事件集
 rt_event_t nrf24l01_events = RT_NULL;
@@ -75,7 +77,10 @@ void system_params_init(void)
 {
     Record.touch_set_cnt = 0;
     Record.sensor_start_cmd_ack = 0;
+    Record.sensor_wsrgb_cmd_ack = 0;
+    Record.sensor_motor_cmd_ack = 0;
     Record.cc6201_cmd_ack = 0;
+    send_step_nums = 0;
 
     MySysCfg.start_status = 0;
     MySysCfg.start_press_cnt = 0;

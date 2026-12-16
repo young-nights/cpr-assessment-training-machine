@@ -81,6 +81,11 @@ void USART2_Send_Start_To_Raster(void);
   */
 void USART2_Send_Stop_To_Raster(void);
 
+/**
+  * @brief  清零光栅累计数据（复位指令 0x08 时调用）
+  */
+void UART2_Raster_Data_Reset(void);
+
 
 /* ====== 模式切换指令发送 ====== */
 

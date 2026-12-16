@@ -106,6 +106,7 @@ uint8_t nrf24l01_portocol_get_command(const uint8_t *cmdBuf,const uint16_t cmdLe
     /* 如果未处理的数据长度小于指令长度 则不可能有完整的指令 */
     if(cmdLength < CMD_MINI_LENGTH){
         rt_kprintf("ERROR\n");
+        Decode_Step = Decode_Step_0;
         return CMD_ERROR;
     }
 
@@ -134,6 +135,17 @@ uint8_t nrf24l01_portocol_get_command(const uint8_t *cmdBuf,const uint16_t cmdLe
     if(Decode_Step == Decode_Step_2)
     {
         CMD_Length = *(cmdBuf + Decode_Step_2);
+        /* length byte covers ID_H/ID_L + payload; must fit CMD_buffer and the received frame */
+        if(CMD_Length < 4 || CMD_Length >= sizeof(CMD_buffer)) {
+            rt_kprintf("CMD_Length %d out of range\n", CMD_Length);
+            Decode_Step = Decode_Step_0;
+            return CMD_ERROR;
+        }
+        if(cmdLength < (uint16_t)(CMD_Length + 5)) {
+            rt_kprintf("frame truncated: cmdLength=%d CMD_Length=%d\n", cmdLength, CMD_Length);
+            Decode_Step = Decode_Step_0;
+            return CMD_ERROR;
+        }
         CMD_DataCnt = 0;
         CMD_buffer[CMD_DataCnt] = CMD_Length;
         CMD_DataCnt++;
@@ -211,8 +223,11 @@ uint8_t nrf24l01_portocol_get_command(const uint8_t *cmdBuf,const uint16_t cmdLe
         {
             LOG_W("CRC Check FAILED! Calculated=0x%04X, Received=0x%04X",
                   CRC16_Value, (CRC16_H << 8) | CRC16_L);
+            return CMD_ERROR;
         }
     }
+
+    return CMD_ERROR;
 }
 
 
@@ -483,6 +498,28 @@ void nrf24l01_order_to_pipe(uint8_t order, nrf24_pipe_et pipe_num)
             }
             else if(pipe_num == NRF24_PIPE_2){
                 package_len = nrf24l01_build_remote_frame(FRAME_TYPE_ACT, FRAME_STATE_ASK, emptyBuf, 2, frame_package);
+                nRF24L01_Send_Packet(_nrf24, frame_package, package_len, pipe_num, nRF24_SEND_NO_ACK);
+            }
+        }break;
+
+        /* 停止采集指令 (0x07)：会话结束，Sensor 停止采集并保留数据 */
+        case Order_nRF24L01_SEND_To_Sensor_Stop:
+        {
+            rt_memset(emptyBuf, 0, sizeof(emptyBuf));
+            emptyBuf[0] = FRAME_NRF24_SEND_TO_SENSOR_STOP_CMD;
+            if(pipe_num == NRF24_PIPE_1){
+                package_len = nrf24l01_build_sensor_frame(FRAME_TYPE_ACT, FRAME_STATE_ASK, emptyBuf, 1, frame_package);
+                nRF24L01_Send_Packet(_nrf24, frame_package, package_len, pipe_num, nRF24_SEND_NO_ACK);
+            }
+        }break;
+
+        /* 复位指令 (0x08)：Sensor 停止采集并清零累计数据 */
+        case Order_nRF24L01_SEND_To_Sensor_Reset:
+        {
+            rt_memset(emptyBuf, 0, sizeof(emptyBuf));
+            emptyBuf[0] = FRAME_NRF24_SEND_TO_SENSOR_RESET_CMD;
+            if(pipe_num == NRF24_PIPE_1){
+                package_len = nrf24l01_build_sensor_frame(FRAME_TYPE_ACT, FRAME_STATE_ASK, emptyBuf, 1, frame_package);
                 nRF24L01_Send_Packet(_nrf24, frame_package, package_len, pipe_num, nRF24_SEND_NO_ACK);
             }
         }break;

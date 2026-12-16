@@ -20,7 +20,8 @@
 #define CMD_TRUE    1
 
 // 指令的最小长度为4
-#define CMD_MINI_LENGTH 4
+// Minimum full frame: 2 headers + 1 LEN + 4 min payload (ID+TYPE+STATUS) + 2 CRC = 9
+#define CMD_MINI_LENGTH 9
 
 /* 帧头、帧类型、状态宏（保持你原有定义） */
 #define FRAME_HEAD1          (0x55)
@@ -40,6 +41,8 @@
 #define FRAME_NRF24_ASK_WS2812B_LEVEL_CMD       (0x04)  // 设置：眼灯挡位
 #define FRAME_NRF24_ASK_MOTOR_STATUS_CMD        (0x05)  // 设置：空心杯电机工作模式
 #define FRAME_NRF24_ACK_CC6201_CMD              (0x06)  // 回应：磁传感器工作状态（异物检测）
+#define FRAME_NRF24_SEND_TO_SENSOR_STOP_CMD     (0x07)  // Mainboard → Sensor: stop data collection (keep data)
+#define FRAME_NRF24_SEND_TO_SENSOR_RESET_CMD    (0x08)  // Mainboard → Sensor: reset (stop + clear data)
 
 /* Remote ↔ Mainboard bidirectional communication commands */
 #define FRAME_NRF24_REMOTE_START_CMD            (0x11)  // Remote → Mainboard: start CPR
@@ -66,6 +69,8 @@ typedef enum {
     Order_nRF24L01_SEND_To_Sensor_Start = 50,
     Order_nRF24L01_SEND_To_Sensor_WS2812_Level,
     Order_nRF24L01_SEND_To_Sensor_Motor_Status,
+    Order_nRF24L01_SEND_To_Sensor_Stop,
+    Order_nRF24L01_SEND_To_Sensor_Reset,
 
     Order_nRF24L01_SEND_To_Remote_Start_Status,
     Order_nRF24L01_SEND_To_Remote_Mode_Sync,

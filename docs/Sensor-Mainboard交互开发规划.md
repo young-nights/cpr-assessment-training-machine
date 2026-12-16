@@ -96,8 +96,8 @@ CHK:   Byte[0]~[5] 累加和
 | 电机状态 | 0x05 | MB→Sensor | ✅ | ✅ | ✅ |
 | 异物上报 | 0x06 | Sensor→MB | ✅ | ✅ | ✅ |
 | **实时数据** | **0x10** | Sensor→MB | ❌ | ❌ | **❌** |
-| **停止指令** | **0x07** | MB→Sensor | ❌ | ❌ | **❌** |
-| **复位指令** | **0x08** | MB→Sensor | ❌ | ❌ | **❌** |
+| **停止指令** | **0x07** | MB→Sensor | ✅ | ✅ | **✅** |
+| **复位指令** | **0x08** | MB→Sensor | ✅ | ✅ | **✅** |
 | **成绩上报** | **0x66** | Sensor→MB | ❌ | ❌ | **❌** |
 
 ### 3.2 待完善项（同 v1.0）
@@ -128,15 +128,15 @@ CHK:   Byte[0]~[5] 累加和
 |------|------|
 | Raster 发送脉冲帧 + Sensor 解析累加 | 代码 ✅，待硬件验证 |
 | Sensor → Raster 开始/停止/模式切换帧 | 代码 ✅（`USART2_Send_Start_To_Raster()` 等） |
-| Sensor 收到 NRF 开始/停止 → 调用上述发送函数 | ❌ **未接入 NRF 命令处理流程** |
-| Mainboard → Sensor 停止(CMD=0x07)/复位(CMD=0x08) | ❌ 双端未实现 |
+| Sensor 收到 NRF 开始/停止 → 调用上述发送函数 | ❌ **未接入 NRF 命令处理流程**（阶段B） |
+| Mainboard → Sensor 停止(CMD=0x07)/复位(CMD=0x08) | ✅ 双端已实现（2026-12-16） |
 
 **实施步骤**（按序推进，每步验证通过后再进下一步）:
 
 **阶段 A — 补齐 Mainboard ↔ Sensor 停止/复位指令**
-1. Sensor 端：实现 CMD=0x07 停止、CMD=0x08 复位的接收处理
-2. Mainboard 端：实现 CMD=0x07/0x08 的发送
-3. 验证：Mainboard 发停止/复位 → Sensor 正确响应
+1. ✅ Sensor 端：实现 CMD=0x07 停止、CMD=0x08 复位的接收处理
+2. ✅ Mainboard 端：实现 CMD=0x07/0x08 的发送
+3. [ ] 验证：Mainboard 发停止/复位 → Sensor 正确响应（待硬件）
 
 **阶段 B — Sensor 命令处理接入 Raster 转发**
 4. Sensor 收到 Mainboard `START_CMD(0x02)` → 调用 `USART2_Send_Start_To_Raster()`
