@@ -32,7 +32,7 @@ void SystemClock_Config(void)
 
     /* Switch SYSCLK to PLL */
     RCC->CFGR |= RCC_CFGR_SW_PLL;
-    while ((RCC->CFGR & RCC_CFGR_SWS_MASK) != RCC_CFGR_SWS_PLL)s;
+    while ((RCC->CFGR & RCC_CFGR_SWS_MASK) != RCC_CFGR_SWS_PLL);
 }
 
 /**
