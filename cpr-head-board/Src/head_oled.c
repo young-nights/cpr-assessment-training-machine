@@ -2,7 +2,7 @@
  * @file    head_oled.c
  * @brief   ST7315 OLED driver (64x48) via software I2C (bit-bang)
  *
- * Hardware: PC10=SCL, PC11=SDA (GPIO output)
+ * Hardware: PB6=SCL, PB7=SDA (open-drain GPIO)
  * Display:  ST7315 0.66", 64x48, I2C addr 0x3C (write 0x78)
  * Geometry: 6 pages x 8 rows (SSD1306-style), visible window at column 32
  * Init:     follows vendor example OLED-0.66XL-ST7315-6448-IIC/OLED.c
@@ -15,11 +15,13 @@
  */
 #include "head_sys.h"
 
-/* --- Pin access macros --- */
+/* --- Pin access macros (open-drain: BSRR/BRR, read via IDR) --- */
 #define SCL_HIGH()  (OLED_SCL_PORT->BSRR = (1UL << OLED_SCL_PIN))
 #define SCL_LOW()   (OLED_SCL_PORT->BRR  = (1UL << OLED_SCL_PIN))
 #define SDA_HIGH()  (OLED_SDA_PORT->BSRR = (1UL << OLED_SDA_PIN))
 #define SDA_LOW()   (OLED_SDA_PORT->BRR  = (1UL << OLED_SDA_PIN))
+#define SDA_READ()  ((OLED_SDA_PORT->IDR >> OLED_SDA_PIN) & 1U)
+#define SCL_READ()  ((OLED_SCL_PORT->IDR >> OLED_SCL_PIN) & 1U)
 
 /* --- I2C timing (soft) --- */
 #define I2C_DELAY() Delay_us(1)
@@ -51,7 +53,10 @@ static void i2c_stop(void)
     SDA_HIGH();         /* STOP: SDA rise while SCL high */
 }
 
-static void i2c_write_byte(uint8_t data)
+/**
+ * @brief  Write one byte, return ACK bit (0=ACK, 1=NACK)
+ */
+static uint8_t i2c_write_byte(uint8_t data)
 {
     for (int i = 7; i >= 0; i--) {
         SCL_LOW();
@@ -63,13 +68,15 @@ static void i2c_write_byte(uint8_t data)
         SCL_HIGH();
         I2C_DELAY();
     }
-    /* ACK clock (ignore level) */
+    /* ACK clock: release SDA, sample during SCL high */
     SCL_LOW();
     SDA_HIGH();
     I2C_DELAY();
     SCL_HIGH();
     I2C_DELAY();
+    uint8_t nack = SDA_READ();   /* 0 = slave ACK */
     SCL_LOW();
+    return nack;
 }
 
 /**
@@ -86,7 +93,6 @@ static void oled_send_cmd(uint8_t cmd)
 
 /**
  * @brief  One data byte: START + addr(0x78) + 0x40 + data + STOP
- *         (vendor example sends one byte per transaction)
  */
 static void oled_send_data(uint8_t data)
 {
@@ -95,6 +101,41 @@ static void oled_send_data(uint8_t data)
     i2c_write_byte(0x40);               /* Co=0, D/C#=1 */
     i2c_write_byte(data);
     i2c_stop();
+}
+
+/**
+ * @brief  Probe I2C bus: idle levels + ACK for OLED address
+ * @param  report  optional printf-style logger (may be NULL)
+ * @retval 0 = ACK received, 1 = NACK, 2 = bus stuck low
+ */
+int OLED_Probe(void (*log)(const char *fmt, ...))
+{
+    /* Idle levels after release */
+    SDA_HIGH();
+    SCL_HIGH();
+    Delay_ms(2);
+    uint8_t sda = SDA_READ();
+    uint8_t scl = SCL_READ();
+    if (log)
+        log("[OLED] idle SCL=%u SDA=%u\r\n", scl, sda);
+
+    if (scl == 0 || sda == 0) {
+        if (log)
+            log("[OLED] FAIL: bus stuck low\r\n");
+        return 2;
+    }
+
+    /* START + address write, check ACK */
+    i2c_start();
+    uint8_t nack = i2c_write_byte(OLED_ADDR << 1);
+    i2c_stop();
+
+    if (log)
+        log("[OLED] addr 0x%02X -> %s\r\n",
+            (unsigned)(OLED_ADDR << 1),
+            nack ? "NACK" : "ACK");
+
+    return nack ? 1 : 0;
 }
 
 /**

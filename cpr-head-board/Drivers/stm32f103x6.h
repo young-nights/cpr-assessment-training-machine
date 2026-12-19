@@ -65,7 +65,7 @@ typedef struct {
 
 #define AFIO                ((AFIO_TypeDef *)AFIO_BASE)
 
-/* AFIO_MAPR SWJ_CFG bits [26:24]: 010 = JTAG-DP off, SW-DP on (frees PA15/JTDI) */
+/* AFIO_MAPR SWJ_CFG bits [26:24]: 010 = JTAG-DP off, SW-DP on (frees PA15/PB3/PB4) */
 #define AFIO_MAPR_SWJ_CFG_MASK   (0x7UL << 24)
 #define AFIO_MAPR_SWJ_CFG_SWD    (0x2UL << 24)
 

@@ -52,8 +52,8 @@ int main(void)
     UART_Print("[HEAD] CPR Head Board v1.0 - SELF-TEST\r\n");
     UART_Print("[HEAD] MCU: STM32F103C6T6 @ 72MHz\r\n");
     UART_Print("[HEAD] WS2812B: PA11 (TIM1_CH4 PWM+DMA)\r\n");
-    UART_Print("[HEAD] OLED: PC10(SCL)/PC11(SDA) soft I2C\r\n");
-    UART_Print("[HEAD] Debug LED: PA15 @ 500ms\r\n");
+    UART_Print("[HEAD] OLED: PB6(SCL)/PB7(SDA) soft I2C\r\n");
+    UART_Print("[HEAD] Debug LED: PB3 @ 500ms\r\n");
     UART_Print("[HEAD] Mode: standalone (Sensor GPIO ignored)\r\n");
     UART_Print("========================================\r\n");
 
@@ -62,8 +62,13 @@ int main(void)
     UART_Print("[HEAD] WS2812B initialized\r\n");
 
     /* 6. OLED eye display */
+    UART_Print("[HEAD] Probing OLED I2C...\r\n");
+    int ack = OLED_Probe(UART_Printf);
+    if (ack != 0) {
+        UART_Print("[HEAD] OLED NACK/stuck — check wiring/pull-ups\r\n");
+    }
     OLED_Init();
-    UART_Print("[HEAD] OLED ST7315 initialized (64x48)\r\n");
+    UART_Print("[HEAD] OLED ST7315 init done (64x48)\r\n");
 
     UART_Print("[HEAD] Entering self-test loop...\r\n");
 

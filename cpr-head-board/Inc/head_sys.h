@@ -37,19 +37,19 @@
 #define RGB_LED_PIN         11
 
 /* OLED eye display (soft I2C) */
-#define OLED_SCL_PORT       GPIOC   /* PC10 */
-#define OLED_SCL_PIN        10
-#define OLED_SDA_PORT       GPIOC   /* PC11 */
-#define OLED_SDA_PIN        11
+#define OLED_SCL_PORT       GPIOB   /* PB6 */
+#define OLED_SCL_PIN        6
+#define OLED_SDA_PORT       GPIOB   /* PB7 */
+#define OLED_SDA_PIN        7
 
 /* Debug UART */
 #define DBG_UART_PORT       GPIOA   /* PA9=TX, PA10=RX */
 #define DBG_UART_TX_PIN     9
 #define DBG_UART_RX_PIN     10
 
-/* Debug LED (PA15, was JTDI — JTAG disabled in Head_GPIO_Init) */
-#define DEBUG_LED_PORT      GPIOA
-#define DEBUG_LED_PIN       15
+/* Debug LED (PB3, was JTDO — JTAG disabled in Head_GPIO_Init) */
+#define DEBUG_LED_PORT      GPIOB
+#define DEBUG_LED_PIN       3
 #define DEBUG_LED_PERIOD_MS 500U
 
 /* ====== Pupil State Encoding ====== */
@@ -100,6 +100,7 @@ void WS2812B_SetEyeState(eye_state_et state);
 
 /* head_oled.c */
 void OLED_Init(void);
+int OLED_Probe(void (*log)(const char *fmt, ...));
 void OLED_Clear(void);
 void OLED_FillWhite(void);
 void OLED_DrawCircle(int cx, int cy, int r, uint8_t color);

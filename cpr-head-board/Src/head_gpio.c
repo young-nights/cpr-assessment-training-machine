@@ -6,9 +6,15 @@
  *   PA2 = P1 (LSB), PA3 = P2, PA4 = P3 (MSB)
  *   state = (PA4<<2)|(PA3<<1)|PA2
  *
+ * Pin map (as-built):
+ *   PB3  = Debug LED (was JTDO; JTAG freed via SWJ_CFG)
+ *   PB6  = OLED SCL (open-drain)
+ *   PB7  = OLED SDA (open-drain)
+ *
  * Change Logs:
  * Date           Author      Notes
  * 2026-09-27     coder       the first version
+ * 2026-12-20     coder       move OLED to PB6/PB7, debug LED to PB3
  */
 #include "head_sys.h"
 
@@ -17,50 +23,45 @@
  */
 void Head_GPIO_Init(void)
 {
-    /* Enable GPIOA and GPIOC clocks */
-    RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPCEN;
-    /* Enable AFIO (needed for some GPIO configs) */
+    /* Enable GPIOA/GPIOB clocks + AFIO */
+    RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPBEN;
     RCC->APB2ENR |= RCC_APB2ENR_AFIOEN;
 
-    /* ---- PA2/PA3/PA4: Pupil state input (pull-up) ---- */
-    /* CRL controls PA0~PA7, 4 bits per pin */
-    /* Mode: 10 = input with pull-up/pull-down, CNF: 10 = input pull-up/down */
-    /* Each pin: CNF[1:0]=10, MODE[1:0]=00 -> 0x8 */
-    /* PA2 (bits 11:8), PA3 (bits 15:12), PA4 (bits 19:16) */
-    GPIOA->CRL &= ~(0xFFFUL << 8);       /* Clear PA2/PA3/PA4 config */
-    GPIOA->CRL |=  (0x888UL << 8);       /* Input pull-up/down */
-    GPIOA->BSRR = (1UL << 2) | (1UL << 3) | (1UL << 4);  /* Set pull-up (ODR=1) */
-
-    /* ---- PA11: WS2812B TIM1_CH4 PWM output (alternate function push-pull) ---- */
-    /* CRH controls PA8~PA15 */
-    /* PA11: CNF=10 (AF push-pull), MODE=11 (50MHz) -> 0xB */
-    GPIOA->CRH &= ~(0xFUL << 12);        /* Clear PA11 config (bits 15:12) */
-    GPIOA->CRH |=  (0xBUL << 12);        /* AF push-pull, 50MHz */
-
-    /* ---- PA15: Debug LED GPIO output ---- */
-    /* PA15 defaults to JTAG JTDI; free it first (SWJ_CFG=010 keeps SWD) */
+    /* Free JTAG (keep SWD): releases PA15/JTDI, PB3/JTDO, PB4/NJTRST */
     AFIO->MAPR = (AFIO->MAPR & ~AFIO_MAPR_SWJ_CFG_MASK) | AFIO_MAPR_SWJ_CFG_SWD;
-    /* PA15: CNF=00 (output push-pull), MODE=11 (50MHz) -> 0x3 (bits 31:28 of CRH) */
-    GPIOA->CRH &= ~(0xFUL << 28);
-    GPIOA->CRH |=  (0x3UL << 28);
-    GPIOA->BSRR = (1UL << DEBUG_LED_PIN);   /* Start LED off (active-high assumed) */
 
-    /* ---- PA9: USART1 TX (alternate function push-pull) ---- */
-    GPIOA->CRH &= ~(0xFUL << 4);         /* Clear PA9 config */
-    GPIOA->CRH |=  (0xBUL << 4);         /* AF push-pull, 50MHz */
+    /* ---- PA2/PA3/PA4: Pupil state input (pull-up) ---- */
+    /* CRL: CNF=10 MODE=00 -> 0x8; PA2 bits 11:8, PA3 15:12, PA4 19:16 */
+    GPIOA->CRL &= ~(0xFFFUL << 8);
+    GPIOA->CRL |=  (0x888UL << 8);
+    GPIOA->BSRR = (1UL << 2) | (1UL << 3) | (1UL << 4);
 
-    /* ---- PA10: USART1 RX (input floating) ---- */
-    GPIOA->CRH &= ~(0xFUL << 8);         /* Clear PA10 config */
-    GPIOA->CRH |=  (0x4UL << 8);         /* Input floating */
+    /* ---- PA11: WS2812B TIM1_CH4 PWM (AF push-pull 50MHz -> 0xB) ---- */
+    GPIOA->CRH &= ~(0xFUL << 12);
+    GPIOA->CRH |=  (0xBUL << 12);
 
-    /* ---- PC10: OLED SCL (output push-pull) ---- */
-    /* CRH controls PC8~PC15 */
-    GPIOC->CRH &= ~(0xFUL << 8);         /* Clear PC10 config */
-    GPIOC->CRH |=  (0x3UL << 8);         /* Output push-pull, 50MHz */
+    /* ---- PA9: USART1 TX (AF push-pull -> 0xB) ---- */
+    GPIOA->CRH &= ~(0xFUL << 4);
+    GPIOA->CRH |=  (0xBUL << 4);
 
-    /* ---- PC11: OLED SDA (output push-pull, switched to input when reading) ---- */
-    GPIOC->CRH &= ~(0xFUL << 12);        /* Clear PC11 config */
-    GPIOC->CRH |=  (0x3UL << 12);        /* Output push-pull, 50MHz */
+    /* ---- PA10: USART1 RX (input floating -> 0x4) ---- */
+    GPIOA->CRH &= ~(0xFUL << 8);
+    GPIOA->CRH |=  (0x4UL << 8);
+
+    /* ---- PB3: Debug LED (output push-pull 50MHz -> 0x3, CRL bits 15:12) ---- */
+    GPIOB->CRL &= ~(0xFUL << 12);
+    GPIOB->CRL |=  (0x3UL << 12);
+    GPIOB->BSRR = (1UL << DEBUG_LED_PIN);   /* Start LED off (active-high assumed) */
+
+    /* ---- PB6: OLED SCL (open-drain 50MHz -> 0x7, CRL bits 27:24) ---- */
+    GPIOB->CRL &= ~(0xFUL << 24);
+    GPIOB->CRL |=  (0x7UL << 24);
+    GPIOB->BSRR = (1UL << OLED_SCL_PIN);    /* Release SCL high */
+
+    /* ---- PB7: OLED SDA (open-drain 50MHz -> 0x7, CRL bits 31:28) ---- */
+    GPIOB->CRL &= ~(0xFUL << 28);
+    GPIOB->CRL |=  (0x7UL << 28);
+    GPIOB->BSRR = (1UL << OLED_SDA_PIN);    /* Release SDA high */
 }
 
 /**
@@ -77,7 +78,7 @@ uint8_t Pupil_GetState(void)
 }
 
 /**
- * @brief  Toggle the PA15 debug LED (called from SysTick every 500ms)
+ * @brief  Toggle the PB3 debug LED (called from SysTick every 500ms)
  */
 void DebugLED_Toggle(void)
 {

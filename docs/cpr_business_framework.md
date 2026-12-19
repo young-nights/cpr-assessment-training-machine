@@ -118,7 +118,7 @@ CPR(Cardiopulmonary Resuscitation)心肺复苏训练考核系统是一套用于�
 | UART2 | 光栅板数据接收(按压/吹气参数) | 串口 115200 |
 | RS485 | 有线通信备用(与 Mainboard) | UART |
 | WS2812B | 眼灯白光控制(PA11) | PWM |
-| OLED (0.66寸) | 眼部屏幕(PC10/PC11) | I2C |
+| OLED (0.66寸) | 眼部屏幕(PB6/PB7) | I2C |
 | 空心杯电机 | 颈动脉脉搏模拟 | PWM |
 | CC6201 | 异物检测 | GPIO |
 
