@@ -53,6 +53,7 @@ int main(void)
     UART_Print("[HEAD] MCU: STM32F103C6T6 @ 72MHz\r\n");
     UART_Print("[HEAD] WS2812B: PA11 (TIM1_CH4 PWM+DMA)\r\n");
     UART_Print("[HEAD] OLED: PC10(SCL)/PC11(SDA) soft I2C\r\n");
+    UART_Print("[HEAD] Debug LED: PA15 @ 500ms\r\n");
     UART_Print("[HEAD] Mode: standalone (Sensor GPIO ignored)\r\n");
     UART_Print("========================================\r\n");
 

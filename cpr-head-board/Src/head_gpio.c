@@ -37,6 +37,14 @@ void Head_GPIO_Init(void)
     GPIOA->CRH &= ~(0xFUL << 12);        /* Clear PA11 config (bits 15:12) */
     GPIOA->CRH |=  (0xBUL << 12);        /* AF push-pull, 50MHz */
 
+    /* ---- PA15: Debug LED GPIO output ---- */
+    /* PA15 defaults to JTAG JTDI; free it first (SWJ_CFG=010 keeps SWD) */
+    AFIO->MAPR = (AFIO->MAPR & ~AFIO_MAPR_SWJ_CFG_MASK) | AFIO_MAPR_SWJ_CFG_SWD;
+    /* PA15: CNF=00 (output push-pull), MODE=11 (50MHz) -> 0x3 (bits 31:28 of CRH) */
+    GPIOA->CRH &= ~(0xFUL << 28);
+    GPIOA->CRH |=  (0x3UL << 28);
+    GPIOA->BSRR = (1UL << DEBUG_LED_PIN);   /* Start LED off (active-high assumed) */
+
     /* ---- PA9: USART1 TX (alternate function push-pull) ---- */
     GPIOA->CRH &= ~(0xFUL << 4);         /* Clear PA9 config */
     GPIOA->CRH |=  (0xBUL << 4);         /* AF push-pull, 50MHz */
@@ -66,4 +74,12 @@ uint8_t Pupil_GetState(void)
     if (GPIOA->IDR & (1UL << PUPIL_P2_PIN)) state |= 0x02;
     if (GPIOA->IDR & (1UL << PUPIL_P3_PIN)) state |= 0x04;
     return state;
+}
+
+/**
+ * @brief  Toggle the PA15 debug LED (called from SysTick every 500ms)
+ */
+void DebugLED_Toggle(void)
+{
+    DEBUG_LED_PORT->ODR ^= (1UL << DEBUG_LED_PIN);
 }

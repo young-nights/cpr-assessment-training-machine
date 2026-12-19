@@ -21,6 +21,7 @@
 #define AHBPERIPH_BASE      (PERIPH_BASE + 0x00020000UL)
 
 /* APB2 */
+#define AFIO_BASE           (APB2PERIPH_BASE + 0x0000UL)
 #define GPIOA_BASE          (APB2PERIPH_BASE + 0x0800UL)
 #define GPIOB_BASE          (APB2PERIPH_BASE + 0x0C00UL)
 #define GPIOC_BASE          (APB2PERIPH_BASE + 0x1000UL)
@@ -50,6 +51,23 @@ typedef struct {
 #define GPIOA               ((GPIO_TypeDef *)GPIOA_BASE)
 #define GPIOB               ((GPIO_TypeDef *)GPIOB_BASE)
 #define GPIOC               ((GPIO_TypeDef *)GPIOC_BASE)
+
+/* ====== AFIO Registers ====== */
+typedef struct {
+    volatile uint32_t EVCR;
+    volatile uint32_t MAPR;
+    volatile uint32_t EXTICR1;
+    volatile uint32_t EXTICR2;
+    volatile uint32_t EXTICR3;
+    volatile uint32_t EXTICR4;
+    volatile uint32_t MAPR2;
+} AFIO_TypeDef;
+
+#define AFIO                ((AFIO_TypeDef *)AFIO_BASE)
+
+/* AFIO_MAPR SWJ_CFG bits [26:24]: 010 = JTAG-DP off, SW-DP on (frees PA15/JTDI) */
+#define AFIO_MAPR_SWJ_CFG_MASK   (0x7UL << 24)
+#define AFIO_MAPR_SWJ_CFG_SWD    (0x2UL << 24)
 
 /* ====== RCC Registers ====== */
 typedef struct {

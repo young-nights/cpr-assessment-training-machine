@@ -47,6 +47,11 @@
 #define DBG_UART_TX_PIN     9
 #define DBG_UART_RX_PIN     10
 
+/* Debug LED (PA15, was JTDI — JTAG disabled in Head_GPIO_Init) */
+#define DEBUG_LED_PORT      GPIOA
+#define DEBUG_LED_PIN       15
+#define DEBUG_LED_PERIOD_MS 500U
+
 /* ====== Pupil State Encoding ====== */
 #define PUPIL_STATE_ARREST      0   /* Pupils dilated, cardiac arrest */
 #define PUPIL_STATE_NORMAL      1   /* Pupils normal, resuscitated */
@@ -83,6 +88,7 @@ void Delay_us(uint32_t us);
 /* head_gpio.c */
 void Head_GPIO_Init(void);
 uint8_t Pupil_GetState(void);
+void DebugLED_Toggle(void);
 
 /* head_ws2812b.c */
 void WS2812B_Init(void);

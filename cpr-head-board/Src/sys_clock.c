@@ -55,6 +55,10 @@ void SysTick_Init(void)
 void SysTick_Handler(void)
 {
     s_tick_ms++;
+    /* Debug LED heartbeat: toggle every 500ms regardless of main-loop blocking */
+    if ((s_tick_ms % DEBUG_LED_PERIOD_MS) == 0U) {
+        DebugLED_Toggle();
+    }
 }
 
 /**
