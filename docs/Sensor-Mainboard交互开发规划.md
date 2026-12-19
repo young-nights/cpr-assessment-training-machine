@@ -47,18 +47,19 @@ A/B相中断计数                UART2 接收解析                NRF24L01 接
 
 ### 2.1 帧协议现状
 
-| 方向 | 帧类型 | 格式 | Sensor 端 | Raster 端 | 状态 |
-|------|--------|------|-----------|-----------|------|
-| Raster→Sensor | 脉冲增量帧(100ms) | `0xAA 0x04 TYPE CNT_H CNT_L DIR CHK 0x55` | ✅ 解析+累加 | ✅ 发送 | ✅ |
-| Sensor→Raster | 开始采集 | `0xAA 0x02 0x01 0xFF CHK 0x55` | ✅ 发送 | ✅ 接收→ACTIVE | ✅ |
-| Sensor→Raster | 停止采集 | `0xAA 0x02 0x03 0xFF CHK 0x55` | ✅ 发送 | ✅ 接收→IDLE | ✅ |
-| Sensor→Raster | 模式切换(按压) | `0xAA 0x02 0x11 0x01 CHK 0x55` | ✅ 发送 | ✅ 切按压模式 | ✅ |
-| Sensor→Raster | 模式切换(空闲) | `0xAA 0x02 0x11 0x02 CHK 0x55` | ✅ 发送 | ✅ 切空闲模式 | ✅ |
-| Sensor→Raster | 模式切换(吹气) | `0xAA 0x02 0x11 0x03 CHK 0x55` | ✅ 发送 | ✅ 切吹气模式 | ✅ |
+| 方向           | 帧类型            | 格式                                        | Sensor 端    | Raster 端       | 状态 |
+| -------------- | ----------------- | ------------------------------------------- | ------------ | --------------- | ---- |
+| Raster→Sensor | 脉冲增量帧(100ms) | `0xAA 0x04 TYPE CNT_H CNT_L DIR CHK 0x55` | ✅ 解析+累加 | ✅ 发送         | ✅   |
+| Sensor→Raster | 开始采集          | `0xAA 0x02 0x01 0xFF CHK 0x55`            | ✅ 发送      | ✅ 接收→ACTIVE | ✅   |
+| Sensor→Raster | 停止采集          | `0xAA 0x02 0x03 0xFF CHK 0x55`            | ✅ 发送      | ✅ 接收→IDLE   | ✅   |
+| Sensor→Raster | 模式切换(按压)    | `0xAA 0x02 0x11 0x01 CHK 0x55`            | ✅ 发送      | ✅ 切按压模式   | ✅   |
+| Sensor→Raster | 模式切换(空闲)    | `0xAA 0x02 0x11 0x02 CHK 0x55`            | ✅ 发送      | ✅ 切空闲模式   | ✅   |
+| Sensor→Raster | 模式切换(吹气)    | `0xAA 0x02 0x11 0x03 CHK 0x55`            | ✅ 发送      | ✅ 切吹气模式   | ✅   |
 
 ### 2.2 数据字段语义
 
 **脉冲增量帧**（Raster→Sensor，每 100ms）:
+
 ```
 TYPE:  0x01=按压数据, 0x02=吹气数据
 CNT:   int16_t, 自上次发送以来的脉冲增量（正=正向, 负=反向）
@@ -67,6 +68,7 @@ CHK:   Byte[0]~[5] 累加和
 ```
 
 **Sensor 端处理**（`uart2_protocol.c`）:
+
 ```
 按压: g_raster_press_cumulative += pulse_count
       g_raster_press_depth_01mm = cumulative × 5  (每脉冲 0.5mm)
@@ -87,18 +89,18 @@ CHK:   Byte[0]~[5] 累加和
 
 ### 3.1 命令矩阵（✅/❌）
 
-| 命令 | CMD | 方向 | Sensor 端 | Mainboard 端 | 状态 |
-|------|-----|------|-----------|-------------|------|
-| 连接请求 | 0x01 | Sensor→MB | ✅ | ✅ | ✅ |
-| 开始指令 | 0x02 | MB→Sensor | ✅ | ✅ | ✅ |
-| 震动上报 | 0x03 | Sensor→MB | ✅ | ✅ | ✅ |
-| 眼灯状态 | 0x04 | MB→Sensor | ✅ | ✅ | ✅ |
-| 电机状态 | 0x05 | MB→Sensor | ✅ | ✅ | ✅ |
-| 异物上报 | 0x06 | Sensor→MB | ✅ | ✅ | ✅ |
-| **实时数据** | **0x10** | Sensor→MB | ❌ | ❌ | **❌** |
-| **停止指令** | **0x07** | MB→Sensor | ✅ | ✅ | **✅** |
-| **复位指令** | **0x08** | MB→Sensor | ✅ | ✅ | **✅** |
-| **成绩上报** | **0x66** | Sensor→MB | ❌ | ❌ | **❌** |
+| 命令               | CMD            | 方向       | Sensor 端 | Mainboard 端 | 状态         |
+| ------------------ | -------------- | ---------- | --------- | ------------ | ------------ |
+| 连接请求           | 0x01           | Sensor→MB | ✅        | ✅           | ✅           |
+| 开始指令           | 0x02           | MB→Sensor | ✅        | ✅           | ✅           |
+| 震动上报           | 0x03           | Sensor→MB | ✅        | ✅           | ✅           |
+| 眼灯状态           | 0x04           | MB→Sensor | ✅        | ✅           | ✅           |
+| 电机状态           | 0x05           | MB→Sensor | ✅        | ✅           | ✅           |
+| 异物上报           | 0x06           | Sensor→MB | ✅        | ✅           | ✅           |
+| **实时数据** | **0x10** | Sensor→MB | ❌        | ❌           | **❌** |
+| **停止指令** | **0x07** | MB→Sensor | ✅        | ✅           | **✅** |
+| **复位指令** | **0x08** | MB→Sensor | ✅        | ✅           | **✅** |
+| **成绩上报** | **0x66** | Sensor→MB | ❌        | ❌           | **❌** |
 
 ### 3.2 待完善项（同 v1.0）
 
@@ -119,23 +121,27 @@ CHK:   Byte[0]~[5] 累加和
 > **合并说明**（v2.1）: 原"任务1 Raster↔Sensor 链路验证"与"任务2 开始/停止联动"合并。二者不可割裂——Raster 的开始/停止帧由 Sensor 转发，而 Sensor 只有在 Mainboard↔Sensor NRF24 通信就绪、且命令处理流程接入后才能下发；验证也必须沿 `Mainboard → Sensor → Raster → Sensor → Mainboard` 整条链路做，单独测 Raster↔Sensor 直连无法覆盖真实业务路径。
 
 **依赖前提**:
+
 1. Mainboard ↔ Sensor NRF24 连接建立（CMD=0x01 连接请求，✅ 已完成）
 2. Mainboard → Sensor 开始指令通路（CMD=0x02，✅ 已完成）
 3. Mainboard → Sensor 停止/复位指令（CMD=0x07/0x08，❌ 待实现——见任务矩阵）
 
 **当前状态**:
-| 环节 | 状态 |
-|------|------|
-| Raster 发送脉冲帧 + Sensor 解析累加 | 代码 ✅，待硬件验证 |
-| Sensor → Raster 开始/停止/模式切换帧 | 代码 ✅（`USART2_Send_Start_To_Raster()` 等） |
-| Sensor 收到 NRF 开始/停止 → 调用上述发送函数 | ❌ **未接入 NRF 命令处理流程**（阶段B） |
-| Mainboard → Sensor 停止(CMD=0x07)/复位(CMD=0x08) | ✅ 双端已实现（2026-12-16） |
+
+| 环节                                              | 状态                                            |
+| ------------------------------------------------- | ----------------------------------------------- |
+| Raster 发送脉冲帧 + Sensor 解析累加               | 代码 ✅，待硬件验证                             |
+| Sensor → Raster 开始/停止/模式切换帧             | 代码 ✅（`USART2_Send_Start_To_Raster()` 等） |
+| Sensor 收到 NRF 开始/停止 → 调用上述发送函数     | ❌ **未接入 NRF 命令处理流程**（阶段B）   |
+| Mainboard → Sensor 停止(CMD=0x07)/复位(CMD=0x08) | ✅ 双端已实现（2026-12-16）                     |
 
 **实施步骤**（按序推进，每步验证通过后再进下一步）:
 
 **阶段 A — 补齐 Mainboard ↔ Sensor 停止/复位指令**
+
 1. ✅ Sensor 端：实现 CMD=0x07 停止、CMD=0x08 复位的接收处理
 2. ✅ Mainboard 端：实现 CMD=0x07/0x08 的发送
+
 3. [ ] 验证：Mainboard 发停止/复位 → Sensor 正确响应（待硬件）
 
 **阶段 B — Sensor 命令处理接入 Raster 转发**
@@ -163,11 +169,13 @@ CHK:   Byte[0]~[5] 累加和
 > **临床意义**: 按压深度/频率实时传到 Mainboard 数码管/光条，施救者看到"操作→反馈"闭环。
 
 **Sensor 端**:
+
 - 新增 `CMD_SENSOR_DATA(0x10)` 帧构建
 - Payload: 深度/频率/位置/次数（见 §5.1）
 - 触发时机: 每 200ms 或按压事件后
 
 **Mainboard 端**:
+
 - 新增 `CMD_SENSOR_DATA(0x10)` 解析
 - 更新 `MySysCfg.params[]` 显示字段
 
@@ -178,6 +186,7 @@ CHK:   Byte[0]~[5] 累加和
 > **临床意义**: 数码管显示按压频率、光条显示按压深度、倒计时显示剩余时间。
 
 **`rtt_system_work.c`**:
+
 - `Timing_1ms()`: LED 扫描
 - `Timing_500ms()`: 心跳检测
 - `Timing_1s()`: 倒计时递减
@@ -240,9 +249,9 @@ CHK:   Byte[0]~[5] 累加和
 
 ## 七、测试用例映射
 
-| 任务 | 测试用例 |
-|------|---------|
+| 任务                        | 测试用例                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------- |
 | 任务1 控制链（含原任务1+2） | TC-START-003/006/009 + TC-RASTER-001~015 + TC-PRESS-004~008 + TC-BLOW-004~005 |
-| 任务2 实时数据 | TC-PRESS-003 (位置上报) |
-| 任务3 显示 | TC-MAIN-PER-008~009 |
-| 任务4 成绩 | TC-CALC-001~019 + TC-MAIN-PER-013~014 |
+| 任务2 实时数据              | TC-PRESS-003 (位置上报)                                                       |
+| 任务3 显示                  | TC-MAIN-PER-008~009                                                           |
+| 任务4 成绩                  | TC-CALC-001~019 + TC-MAIN-PER-013~014                                         |
