@@ -98,8 +98,10 @@ $(BUILD)/Drivers/%.o: $(DRVDIR)/%.s
 	$(AS) $(ASFLAGS) -c $< -o $@
 
 # Flash via OpenOCD (ST-Link)
+# Uses local openocd.cfg: this MCU's SW-DP idcode is 0x2ba01477 (r2p1),
+# not the stock stm32f1x.cfg default 0x1ba01477 (r1p1).
 flash: $(BUILD)/$(TARGET).bin
-	openocd -f interface/stlink.cfg -f target/stm32f1x.cfg \
+	openocd -f interface/stlink.cfg -f $(BOARD_DIR)openocd.cfg \
 		-c "program $(BUILD)/$(TARGET).bin 0x08000000 verify reset exit"
 
 # Clean
