@@ -72,8 +72,9 @@ typedef enum {
 /* ====== OLED ST7315 Parameters ====== */
 #define OLED_WIDTH          64
 #define OLED_HEIGHT         48
-#define OLED_PAGES          8       /* 48 / 6 = 8 pages (6px per page for ST7315) */
-#define OLED_ADDR           0x3C    /* I2C address (7-bit) */
+#define OLED_PAGES          6       /* 48 / 8 = 6 pages (8px per page, SSD1306-style) */
+#define OLED_COL_OFFSET     32      /* Visible window starts at controller column 32 */
+#define OLED_ADDR           0x3C    /* I2C 7-bit address (8-bit write = 0x78) */
 #define OLED_BUF_SIZE       (OLED_WIDTH * OLED_PAGES)
 
 /* ====== Function Prototypes ====== */
