@@ -137,6 +137,21 @@ void WS2812B_SetWhite(uint8_t brightness_pct)
 }
 
 /**
+ * @brief  Set arbitrary RGB color with brightness percentage
+ * @param  r, g, b: color channels 0~255
+ * @param  brightness_pct: 0~100
+ */
+void WS2812B_SetColor(uint8_t r, uint8_t g, uint8_t b, uint8_t brightness_pct)
+{
+    if (brightness_pct > 100) brightness_pct = 100;
+    s_brightness = brightness_pct;
+    s_r = r;
+    s_g = g;
+    s_b = b;
+    apply_brightness();
+}
+
+/**
  * @brief  Start PWM+DMA transfer (non-blocking, circular mode runs continuously)
  */
 void WS2812B_Show(void)

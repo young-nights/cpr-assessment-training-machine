@@ -87,6 +87,7 @@ uint8_t Pupil_GetState(void);
 /* head_ws2812b.c */
 void WS2812B_Init(void);
 void WS2812B_SetWhite(uint8_t brightness_pct);
+void WS2812B_SetColor(uint8_t r, uint8_t g, uint8_t b, uint8_t brightness_pct);
 void WS2812B_Show(void);
 void WS2812B_SetEyeState(eye_state_et state);
 
