@@ -23,7 +23,8 @@
 
 /* APB1 */
 #define USART2_BASE         (APB1PERIPH_BASE + 0x4400UL)
-#define EXTI_BASE           (APB1PERIPH_BASE + 0x0400UL)
+/* EXTI is on APB2 at 0x40010400 (not APB1+0x400) */
+#define EXTI_BASE           (APB2PERIPH_BASE + 0x0400UL)
 
 /* APB2 */
 #define AFIO_BASE           (APB2PERIPH_BASE + 0x0000UL)
