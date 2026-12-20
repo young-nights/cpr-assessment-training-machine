@@ -764,14 +764,22 @@ def DoBuilding(target, objects):
         return lst
 
     # handle local group
+    def _as_flag_list(val):
+        """Normalize SCons flag values (str | list | CLVar | deque) to list[str]."""
+        if val is None:
+            return []
+        if isinstance(val, str):
+            return val.split() if val.strip() else []
+        return list(val)
+
     def local_group(group, objects):
         if 'LOCAL_CFLAGS' in group or 'LOCAL_CXXFLAGS' in group or 'LOCAL_CCFLAGS' in group or 'LOCAL_CPPPATH' in group or 'LOCAL_CPPDEFINES' in group or 'LOCAL_ASFLAGS' in group:
-            CFLAGS = Env.get('CFLAGS', '') + group.get('LOCAL_CFLAGS', '')
-            CCFLAGS = Env.get('CCFLAGS', '') + group.get('LOCAL_CCFLAGS', '')
-            CXXFLAGS = Env.get('CXXFLAGS', '') + group.get('LOCAL_CXXFLAGS', '')
-            CPPPATH = Env.get('CPPPATH', ['']) + group.get('LOCAL_CPPPATH', [''])
-            CPPDEFINES = Env.get('CPPDEFINES', ['']) + group.get('LOCAL_CPPDEFINES', [''])
-            ASFLAGS = Env.get('ASFLAGS', '') + group.get('LOCAL_ASFLAGS', '')
+            CFLAGS = _as_flag_list(Env.get('CFLAGS', '')) + _as_flag_list(group.get('LOCAL_CFLAGS', ''))
+            CCFLAGS = _as_flag_list(Env.get('CCFLAGS', '')) + _as_flag_list(group.get('LOCAL_CCFLAGS', ''))
+            CXXFLAGS = _as_flag_list(Env.get('CXXFLAGS', '')) + _as_flag_list(group.get('LOCAL_CXXFLAGS', ''))
+            CPPPATH = _as_flag_list(Env.get('CPPPATH', [''])) + _as_flag_list(group.get('LOCAL_CPPPATH', ['']))
+            CPPDEFINES = _as_flag_list(Env.get('CPPDEFINES', [''])) + _as_flag_list(group.get('LOCAL_CPPDEFINES', ['']))
+            ASFLAGS = _as_flag_list(Env.get('ASFLAGS', '')) + _as_flag_list(group.get('LOCAL_ASFLAGS', ''))
 
             for source in group['src']:
                 objects.append(Env.Object(source, CFLAGS = CFLAGS, CCFLAGS = CCFLAGS, CXXFLAGS = CXXFLAGS, ASFLAGS = ASFLAGS,

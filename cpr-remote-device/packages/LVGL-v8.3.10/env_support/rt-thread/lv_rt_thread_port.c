@@ -19,7 +19,7 @@
 #include <rtdbg.h>
 
 #ifndef PKG_LVGL_THREAD_STACK_SIZE
-#define PKG_LVGL_THREAD_STACK_SIZE 4096
+#define PKG_LVGL_THREAD_STACK_SIZE 8192
 #endif /* PKG_LVGL_THREAD_STACK_SIZE */
 
 #ifndef PKG_LVGL_THREAD_PRIO
@@ -67,6 +67,12 @@ static void lvgl_thread_entry(void *parameter)
 static int lvgl_thread_init(void)
 {
     rt_err_t err;
+
+    /* TEMP: skip LVGL while debugging TP5400 charging (HardFault in GUI) */
+    if (1) {
+        rt_kprintf("[LVGL] skipped for charge debug\n");
+        return 0;
+    }
 
     err = rt_thread_init(&lvgl_thread, "LVGL", lvgl_thread_entry, RT_NULL,
            &lvgl_thread_stack[0], sizeof(lvgl_thread_stack), PKG_LVGL_THREAD_PRIO, 0);

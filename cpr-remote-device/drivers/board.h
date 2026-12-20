@@ -24,6 +24,9 @@ extern "C"
 #define CHIP_FAMILY_STM32
 #define CHIP_SERIES_STM32F1
 #define CHIP_NAME_STM32F103RF
+#ifndef SOC_SERIES_STM32F1
+#define SOC_SERIES_STM32F1
+#endif
 
 /*-------------------------- CHIP CONFIG END --------------------------*/
 

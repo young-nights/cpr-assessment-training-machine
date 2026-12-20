@@ -72,54 +72,56 @@ int ADC_Init(void)
 
 void adc_thread_entry(void* parameter)
 {
-    char buffer[256]; // 用于存储格式化后的字符串
-    rt_uint32_t tp5400_prog_adc_values = 0;
-    rt_uint32_t tp5400_bat_adc_values = 0;
+    char buffer[256];
+    rt_uint32_t prog_sum = 0;
+    rt_uint32_t bat_sum = 0;
     rt_uint32_t check_power_tick = 0;
-    float tp5400_prog_current = 0;
-    float tp5400_battery_vol = 0;
-    battery_recharge_enable();
-    while(1)
-    {
+    int tp5400_prog_current = 0;
+    int tp5400_battery_vol = 0;
+    rt_uint8_t charge_flag = 0;
+    rt_uint8_t full_flag = 0;
 
-        for(int i = 0; i < SAMPLE_NUM; i++){
-            tp5400_prog_adc_values += rt_adc_read((rt_adc_device_t)adc_dev1.adc_dev, adc_dev1.adc_channel_0);
-            tp5400_bat_adc_values += rt_adc_read((rt_adc_device_t)adc_dev1.adc_dev, adc_dev1.adc_channel_1);
+    /* Enable TP5400 charge path (PC3 high) */
+    battery_recharge_enable();
+    rt_kprintf("[BAT] TP5400 charge ENABLE (PC3=1)\r\n");
+
+    while (1)
+    {
+        prog_sum = 0;
+        bat_sum = 0;
+        for (int i = 0; i < SAMPLE_NUM; i++) {
+            prog_sum += rt_adc_read((rt_adc_device_t)adc_dev1.adc_dev, adc_dev1.adc_channel_0);
+            bat_sum  += rt_adc_read((rt_adc_device_t)adc_dev1.adc_dev, adc_dev1.adc_channel_1);
             rt_thread_mdelay(5);
         }
 
-        /*! 计算充电电流值 */
-        tp5400_prog_current = battery_get_current_ma(tp5400_prog_adc_values);
-        /*! 计算电池电压值 */
-        tp5400_battery_vol = battery_get_vol_mv(tp5400_bat_adc_values);
+        /* Average samples before convert */
+        tp5400_prog_current = battery_get_current_ma(prog_sum / SAMPLE_NUM);
+        tp5400_battery_vol  = battery_get_vol_mv(bat_sum / SAMPLE_NUM);
 
-        // 格式化字符串
+        charge_flag = battery_check_if_recharging();
+        full_flag   = battery_check_if_power_full();
+
         rt_snprintf(buffer, sizeof(buffer),
-                    "current Data = %.1f mA \r\n"
-                    "voltage Data = %.2f  V \r\n",
-                tp5400_prog_current, tp5400_battery_vol);
+                    "[BAT] Ichg=%d mA  Vbat=%d mV  CHARG=%s  STDBY=%s\r\n",
+                    tp5400_prog_current,
+                    tp5400_battery_vol,
+                    charge_flag ? "charging" : "idle",
+                    full_flag   ? "FULL" : "not-full");
+        rt_kprintf("%s", buffer);
 
-        // 将格式化后的字符串写入串口
-        rt_kprintf("%s\r\n",buffer);
-
-        rt_uint8_t charge_flag = battery_check_if_recharging();
-
-        if(check_power_tick < 3000)
-        {
-            check_power_tick++;
-            if(battery_check_if_power_full() == 1 && charge_flag == 1){
-                rt_kprintf("Battery's power is full\r\n");
-            }
-            else if(battery_check_if_power_full() == 0 && charge_flag == 1){
-                rt_kprintf("Battery's power is not full\r\n");
-            }
+        /* Full only meaningful while charging path active */
+        if (charge_flag && full_flag) {
+            rt_kprintf("[BAT] Battery power is FULL\r\n");
         }
-        else{
+
+        /* Heartbeat every ~5s for status (300 * 10ms + sample time) */
+        check_power_tick++;
+        if (check_power_tick >= 300) {
             check_power_tick = 0;
         }
 
-
-        rt_thread_mdelay(10);
+        rt_thread_mdelay(500);
     }
 }
 
@@ -147,6 +149,6 @@ int ADC_Thread_Init(void)
 
     return RT_EOK;
 }
-//INIT_APP_EXPORT(ADC_Thread_Init);
+INIT_APP_EXPORT(ADC_Thread_Init);
 
 

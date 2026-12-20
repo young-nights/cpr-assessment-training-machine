@@ -1,0 +1,53 @@
+from building import *
+import os
+
+cwd = GetCurrentDir()
+
+src = []
+path = [cwd]
+
+for f in os.listdir(cwd):
+    if f.endswith('.c') and os.path.isfile(os.path.join(cwd, f)):
+        src.append(f)
+
+for root, dirs, files in os.walk(cwd):
+    dirs[:] = [d for d in dirs if d not in ('build', '.git')]
+    rel_root = os.path.relpath(root, cwd)
+    for f in files:
+        if f.endswith('.c'):
+            if rel_root == '.':
+                if f not in src:
+                    src.append(f)
+            else:
+                src.append(os.path.join(rel_root, f))
+    for d in list(dirs):
+        dp = os.path.join(root, d)
+        try:
+            if any(x.endswith('.h') for x in os.listdir(dp) if os.path.isfile(os.path.join(dp, x))):
+                path.append(dp)
+        except OSError:
+            pass
+
+path += [
+    os.path.abspath(cwd + '/../cubemx/Inc'),
+    os.path.abspath(cwd + '/../cubemx/Drivers/STM32F1xx_HAL_Driver/Inc'),
+    os.path.abspath(cwd + '/../cubemx/Drivers/CMSIS/Include'),
+    os.path.abspath(cwd + '/../cubemx/Drivers/CMSIS/Device/ST/STM32F1xx/Include'),
+    os.path.abspath(cwd + '/../drivers'),
+    os.path.abspath(cwd + '/../drivers/include'),
+    os.path.abspath(cwd + '/../drivers/include/config'),
+    os.path.abspath(cwd + '/../packages/LVGL-v8.3.10'),
+    os.path.abspath(cwd + '/../packages/LVGL-v8.3.10/src'),
+]
+
+seen = set()
+uniq = []
+for p in path:
+    ap = os.path.abspath(p)
+    if ap not in seen:
+        seen.add(ap)
+        uniq.append(ap)
+
+group = DefineGroup('Applications', src, depend = [''], CPPPATH = uniq)
+
+Return('group')

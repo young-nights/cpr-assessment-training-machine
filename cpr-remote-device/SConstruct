@@ -24,7 +24,7 @@ env = Environment(tools = ['mingw'],
     LINK = rtconfig.LINK, LINKFLAGS = rtconfig.LFLAGS)
 env.PrependENVPath('PATH', rtconfig.EXEC_PATH)
 
-env.AppendUnique(CPPDEFINES = [])
+env.AppendUnique(CPPDEFINES = ['USE_HAL_DRIVER', 'STM32F103xG', 'SOC_SERIES_STM32F1'])
 
 Export('RTT_ROOT')
 Export('rtconfig')

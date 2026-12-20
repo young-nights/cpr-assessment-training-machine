@@ -370,10 +370,10 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(BAT_EN_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : BAT_CHARG_Pin */
+  /*Configure GPIO pin : BAT_CHARG_Pin (open-drain from TP5400, need pull-up) */
   GPIO_InitStruct.Pin = BAT_CHARG_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(BAT_CHARG_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : TOUCH_RST_Pin */

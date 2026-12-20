@@ -24,9 +24,10 @@ SIZE = PREFIX + 'size'
 OBJDUMP = PREFIX + 'objdump'
 OBJCPY = PREFIX + 'objcopy'
 DEVICE = ''
-CFLAGS = ''
-AFLAGS = ''
-LFLAGS = '-T linkscripts//STM32F103RF//link.lds'
+CFLAGS = ['-mcpu=cortex-m3', '-mthumb', '-mfloat-abi=soft',
+          '-ffunction-sections', '-fdata-sections', '-Wall', '-O2']
+AFLAGS  = ['-mcpu=cortex-m3', '-mthumb', '-x', 'assembler-with-cpp']
+LFLAGS = '-T linkscripts//STM32F103RF//link.lds -Wl,--gc-sections,-Map=rt-thread.map --specs=nano.specs --specs=nosys.specs'
 CPATH = ''
 LPATH = ''
 CXXFLAGS = ''
