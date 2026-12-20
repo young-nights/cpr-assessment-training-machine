@@ -56,3 +56,25 @@ void Remote_Loop100ms(void);
 void Error_Handler(void);
 
 #endif /* __REMOTE_SYS_H__ */
+
+/* I2C1 + touch */
+void MX_I2C1_Init(void);
+void Touch_Reset(void);
+void Touch_LVGL_Init(void);
+extern I2C_HandleTypeDef hi2c1;
+
+/* Keys */
+void Key_Init(void);
+void Key_Scan(void);
+void Key_SetCallback(void (*cb)(char key, uint8_t pressed));
+
+/* Battery TP5400 */
+void Battery_EnableCharge(void);
+void Battery_DisableCharge(void);
+uint8_t Battery_IsCharging(void);
+uint8_t Battery_IsFull(void);
+int Battery_CurrentMa(void);
+int Battery_VoltageMv(void);
+void Battery_Report(void);
+void battery_recharge_enable(void);
+void battery_recharge_disable(void);

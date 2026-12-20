@@ -32,7 +32,7 @@ VPATH = $(BOARD_DIR)Src $(BOARD_DIR)BSP $(BOARD_DIR)App \
 
 SRCS = \
   $(notdir $(wildcard $(BOARD_DIR)Src/*.c)) \
-  st7789_hal.c \
+  st7789_hal.c touch_ft6336.c key_matrix.c battery.c \
   $(notdir $(wildcard $(BOARD_DIR)App/*.c)) \
   $(notdir $(wildcard $(BOARD_DIR)App/gui_custom/*.c)) \
   $(notdir $(wildcard $(BOARD_DIR)App/gui_fonts/*.c)) \

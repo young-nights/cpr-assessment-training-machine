@@ -18,5 +18,6 @@ void all_project_event_init(void)
     /* events removed in bare-metal port */
 }
 
-void battery_recharge_enable(void) {}
-void battery_recharge_disable(void) {}
+
+void battery_recharge_enable(void) { Battery_EnableCharge(); }
+void battery_recharge_disable(void) { Battery_DisableCharge(); }

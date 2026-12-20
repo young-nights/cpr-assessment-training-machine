@@ -33,23 +33,27 @@ SECTIONS
         __fsymtab_start = .;
         KEEP(*(FSymTab))
         __fsymtab_end = .;
+    PROVIDE(end = .);
 
         . = ALIGN(4);
         __vsymtab_start = .;
         KEEP(*(VSymTab))
         __vsymtab_end = .;
+    PROVIDE(end = .);
 
         /* section information for utest */
         . = ALIGN(4);
         __rt_utest_tc_tab_start = .;
         KEEP(*(UtestTcTab))
         __rt_utest_tc_tab_end = .;
+    PROVIDE(end = .);
 
         /* section information for at server */
         . = ALIGN(4);
         __rtatcmdtab_start = .;
         KEEP(*(RtAtCmdTab))
         __rtatcmdtab_end = .;
+    PROVIDE(end = .);
         . = ALIGN(4);
 
         /* section information for initial. */
@@ -57,6 +61,7 @@ SECTIONS
         __rt_init_start = .;
         KEEP(*(SORT(.rti_fn*)))
         __rt_init_end = .;
+    PROVIDE(end = .);
 
         . = ALIGN(4);
 
@@ -80,6 +85,7 @@ SECTIONS
         _sidata = .;
     } > ROM
     __exidx_end = .;
+    PROVIDE(end = .);
 
     /* .data section which is used for initialized data */
 
@@ -127,8 +133,10 @@ SECTIONS
         *(.bss.init)
     } > RAM
     __bss_end = .;
+    PROVIDE(end = .);
 
     _end = .;
+    PROVIDE(end = .);
 
     /* Stabs debugging sections.  */
     .stab          0 : { *(.stab) }

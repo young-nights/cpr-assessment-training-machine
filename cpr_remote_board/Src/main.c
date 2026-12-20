@@ -9,6 +9,7 @@
 #include "lvgl_gui.h"
 
 ADC_HandleTypeDef hadc1;
+I2C_HandleTypeDef hi2c1;
 SPI_HandleTypeDef hspi1;
 SPI_HandleTypeDef hspi3;
 
@@ -31,11 +32,15 @@ int main(void)
     MX_SPI1_Init();
     MX_SPI3_Init();
     MX_ADC1_Init();
+    MX_I2C1_Init();
     UART_Print("[REMOTE] peripherals init done\r\n");
 
     lv_init();
     lv_port_disp_init();
-    lv_port_indev_init();
+    Touch_Reset();
+    Touch_LVGL_Init();
+    Key_Init();
+    Battery_EnableCharge();
     UART_Print("[REMOTE] LVGL init done\r\n");
 
     lv_user_gui_init();
@@ -64,12 +69,15 @@ int main(void)
 
 void Remote_Loop10ms(void)
 {
-    /* keys / touch sampling hooks */
+    Key_Scan();
 }
 
 void Remote_Loop100ms(void)
 {
-    /* battery / ADC monitor */
+    static int n;
+    if ((++n % 20) == 0) {
+        Battery_Report();
+    }
 }
 
 /* ---- CubeMX-style peripheral init (subset) ---- */
