@@ -77,3 +77,4 @@ cpr-raster-board/MDK_Project/*.dep
 *.browse
 *.linf
 *.pbd
+cpr_remote_board/build/
