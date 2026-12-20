@@ -24,8 +24,17 @@ static volatile uint8_t s_rx_tail = 0;
  */
 void UART2_Init(void)
 {
-    /* Enable USART2 clock (APB1) */
+    /* Enable GPIOA + USART2 clock (APB1) */
+    RCC->APB2ENR |= RCC_APB2ENR_IOPAEN;
     RCC->APB1ENR |= RCC_APB1ENR_USART2EN;
+
+    /* PA2 TX: AF push-pull 50MHz (CRL bits 11:8 -> 0xB) */
+    GPIOA->CRL &= ~(0xFUL << 8);
+    GPIOA->CRL |=  (0xBUL << 8);
+
+    /* PA3 RX: input floating (CRL bits 15:12 -> 0x4) */
+    GPIOA->CRL &= ~(0xFUL << 12);
+    GPIOA->CRL |=  (0x4UL << 12);
 
     /* BRR = APB1_FREQ / baud = 36000000 / 115200 = 312.5 ~= 313 = 0x139 */
     USART2->BRR = 313;

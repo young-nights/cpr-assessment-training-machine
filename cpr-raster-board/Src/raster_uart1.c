@@ -14,8 +14,16 @@
  */
 void UART1_Init(void)
 {
-    /* Enable USART1 clock */
-    RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
+    /* Enable GPIOA + USART1 clock */
+    RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_USART1EN;
+
+    /* PA9 TX: AF push-pull 50MHz (CRH bits 7:4 -> 0xB) */
+    GPIOA->CRH &= ~(0xFUL << 4);
+    GPIOA->CRH |=  (0xBUL << 4);
+
+    /* PA10 RX: input floating (CRH bits 11:8 -> 0x4) */
+    GPIOA->CRH &= ~(0xFUL << 8);
+    GPIOA->CRH |=  (0x4UL << 8);
 
     /* BRR = APB2_FREQ / baud = 72000000 / 115200 = 625 = 0x271 */
     USART1->BRR = 625;
