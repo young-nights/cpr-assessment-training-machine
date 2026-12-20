@@ -9,7 +9,7 @@ MEMORY
     RAM (rw) : ORIGIN = 0x20000000, LENGTH =  96k /* 96K sram */
 }
 ENTRY(Reset_Handler)
-_system_stack_size = 0x400;
+_system_stack_size = 0x1000; /* 4KB system stack */
 
 SECTIONS
 {
@@ -104,14 +104,10 @@ SECTIONS
         _edata = . ;
     } >RAM
 
-    .stack : 
-    {
-        . = ALIGN(4);
-        _sstack = .;
-        . = . + _system_stack_size;
-        . = ALIGN(4);
-        _estack = .;
-    } >RAM
+    /* System stack at end of RAM (Cortex-M): SP grows down from _estack.
+     * Keep heap below _sstack so malloc never collides with the stack. */
+    _estack = ORIGIN(RAM) + LENGTH(RAM);
+    _sstack = _estack - _system_stack_size;
 
     __bss_start = .;
     .bss :
@@ -127,7 +123,7 @@ SECTIONS
         . = ALIGN(4);
         /* This is used by the startup in order to initialize the .bss secion */
         _ebss = . ;
-        
+
         *(.bss.init)
     } > RAM
     __bss_end = .;

@@ -13,17 +13,80 @@
 #include <drv_common.h>
 #include "bsp_sys.h"
 
+/* Early raw UART1 TX (PA9) for boot trace before RT-Thread console exists */
+static void early_uart_puts(const char *s)
+{
+    /* Before hw_board_init, SYSCLK is still HSI 8MHz: BRR = 8e6/115200 ≈ 69 */
+    RCC->APB2ENR |= RCC_APB2ENR_USART1EN | RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPCEN;
+    /* PA9 AF push-pull */
+    GPIOA->CRH &= ~(0xFUL << 4);
+    GPIOA->CRH |=  (0xBUL << 4);
+    USART1->BRR = 69;                   /* 115200 @ 8MHz HSI */
+    USART1->CR1 = USART_CR1_TE | USART_CR1_UE;
+    while (*s) {
+        while (!(USART1->SR & USART_SR_TXE))
+            ;
+        USART1->DR = (uint8_t)*s++;
+    }
+}
 
 void rt_hw_board_init()
 {
     extern void hw_board_init(char *clock_src, int32_t clock_src_freq, int32_t clock_target_freq);
 
-    /* Heap initialization */
+    early_uart_puts("\r\n[BOOT] board_init enter\r\n");
+
+    /* TP5400 charge enable (PC3 high) as early as possible */
+    RCC->APB2ENR |= RCC_APB2ENR_IOPCEN;
+    GPIOC->CRH &= ~(0xFUL << 12);          /* PC3: output push-pull 50MHz */
+    GPIOC->CRH |=  (0x3UL << 12);
+    GPIOC->BSRR = (1UL << 3);              /* BAT_EN = 1 -> charging on */
+    early_uart_puts("[BOOT] BAT_EN=1 (PC3)\r\n");
+
+    /* Heap initialization — required before any newlib malloc/memset paths */
 #if defined(RT_USING_HEAP)
+    early_uart_puts("[BOOT] heap_init...\r\n");
     rt_system_heap_init((void *) HEAP_BEGIN, (void *) HEAP_END);
+    early_uart_puts("[BOOT] heap_init done\r\n");
 #endif
 
-    hw_board_init(BSP_CLOCK_SOURCE, BSP_CLOCK_SOURCE_FREQ_MHZ, BSP_CLOCK_SYSTEM_FREQ_MHZ);
+    early_uart_puts("[BOOT] HAL_Init...\r\n");
+    HAL_Init();
+    early_uart_puts("[BOOT] HAL_Init done\r\n");
+
+    early_uart_puts("[BOOT] SystemClock...\r\n");
+    __disable_irq();
+    SystemClock_Config();
+    USART1->BRR = 556; /* 115200 @ 64MHz HSI+PLL */
+    early_uart_puts("[BOOT] SystemClock done\r\n");
+    __enable_irq();
+
+    early_uart_puts("[BOOT] SysTick...\r\n");
+    {
+        extern void rt_hw_systick_init(void);
+        rt_hw_systick_init();
+    }
+    early_uart_puts("[BOOT] SysTick done\r\n");
+
+#ifdef RT_USING_PIN
+    early_uart_puts("[BOOT] pin_init...\r\n");
+    {
+        extern int rt_hw_pin_init(void);
+        rt_hw_pin_init();
+    }
+    early_uart_puts("[BOOT] pin_init done\r\n");
+#endif
+
+#ifdef RT_USING_SERIAL
+    early_uart_puts("[BOOT] usart_init...\r\n");
+    {
+        extern int rt_hw_usart_init(void);
+        rt_hw_usart_init();
+    }
+    early_uart_puts("[BOOT] usart_init done\r\n");
+#endif
+
+    early_uart_puts("[BOOT] hw_board_init done\r\n");
 
     /* Set the shell console output device */
 #if defined(RT_USING_DEVICE) && defined(RT_USING_CONSOLE)
@@ -35,6 +98,7 @@ void rt_hw_board_init()
     rt_components_board_init();
 #endif
 
+    early_uart_puts("[BOOT] board_init leave\r\n");
 }
 
 

@@ -47,10 +47,12 @@ extern int Image$RW_IRAM1$ZI$Limit;
 #define HEAP_BEGIN      (__segment_end("CSTACK"))
 #else
 extern int __bss_end;
+extern int _sstack;
 #define HEAP_BEGIN      ((void *)&__bss_end)
 #endif
 
-#define HEAP_END                       STM32_SRAM1_END
+/* Heap stops below the system stack at the end of RAM */
+#define HEAP_END                       ((void *)&_sstack)
 #ifdef __cplusplus
 }
 #endif
