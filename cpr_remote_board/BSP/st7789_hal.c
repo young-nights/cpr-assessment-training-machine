@@ -63,89 +63,55 @@ void ST7789_FlushArea(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, const 
 void ST7789_Init(void)
 {
     LCD_RST_LOW();
-    Delay_ms(200);
+    Delay_ms(20);
     LCD_RST_HIGH();
-    Delay_ms(200);
+    Delay_ms(120);
 
-    /* Memory Data Access Control */
-    lcd_write_cmd(0x36);
+    lcd_write_cmd(0x01);          /* SWRESET */
+    Delay_ms(150);
+    lcd_write_cmd(0x11);          /* SLPOUT */
+    Delay_ms(120);
+
+    lcd_write_cmd(0x3A);          /* COLMOD: 16-bit/pixel RGB565 */
+    lcd_write_data(0x55);
+
+    lcd_write_cmd(0x36);          /* MADCTL: MX=0 MY=0 MV=0 RGB */
     lcd_write_data(0x00);
-    /* RGB 5-6-5-bit */
-    lcd_write_cmd(0x3A);
-    lcd_write_data(0x65);
-    /* Porch Setting */
+
     lcd_write_cmd(0xB2);
     lcd_write_data(0x0C);
     lcd_write_data(0x0C);
     lcd_write_data(0x00);
     lcd_write_data(0x33);
     lcd_write_data(0x33);
-    /* Gate Control */
+
     lcd_write_cmd(0xB7);
     lcd_write_data(0x35);
-    /* VCOM Setting */
     lcd_write_cmd(0xBB);
     lcd_write_data(0x19);
-    /* LCM Control */
     lcd_write_cmd(0xC0);
     lcd_write_data(0x2C);
-    /* VDV and VRH Command Enable */
     lcd_write_cmd(0xC2);
     lcd_write_data(0x01);
-    /* VRH Set */
     lcd_write_cmd(0xC3);
     lcd_write_data(0x12);
-    /* VDV Set */
     lcd_write_cmd(0xC4);
     lcd_write_data(0x20);
-    /* Frame Rate Control in Normal Mode */
     lcd_write_cmd(0xC6);
     lcd_write_data(0x0F);
-    /* Power Control 1 */
     lcd_write_cmd(0xD0);
     lcd_write_data(0xA4);
     lcd_write_data(0xA1);
-    /* Positive Voltage Gamma Control */
-    lcd_write_cmd(0xE0);
-    lcd_write_data(0xD0);
-    lcd_write_data(0x04);
-    lcd_write_data(0x0D);
-    lcd_write_data(0x11);
-    lcd_write_data(0x13);
-    lcd_write_data(0x2B);
-    lcd_write_data(0x3F);
-    lcd_write_data(0x54);
-    lcd_write_data(0x4C);
-    lcd_write_data(0x18);
-    lcd_write_data(0x0D);
-    lcd_write_data(0x0B);
-    lcd_write_data(0x1F);
-    lcd_write_data(0x23);
-    /* Negative Voltage Gamma Control */
-    lcd_write_cmd(0xE1);
-    lcd_write_data(0xD0);
-    lcd_write_data(0x04);
-    lcd_write_data(0x0C);
-    lcd_write_data(0x11);
-    lcd_write_data(0x13);
-    lcd_write_data(0x2C);
-    lcd_write_data(0x3F);
-    lcd_write_data(0x44);
-    lcd_write_data(0x51);
-    lcd_write_data(0x2F);
-    lcd_write_data(0x1F);
-    lcd_write_data(0x1F);
-    lcd_write_data(0x20);
-    lcd_write_data(0x23);
-    /* Display Inversion On */
-    lcd_write_cmd(0x21);
-    /* Sleep Out */
-    lcd_write_cmd(0x11);
-    Delay_ms(120);
-    /* Display On */
-    LCD_BLK(1);
-    lcd_write_cmd(0x29);
 
+#ifdef LCD_INVON
+    lcd_write_cmd(0x21);          /* INVON — many IPS panels */
+#else
+    lcd_write_cmd(0x20);          /* INVOFF */
+#endif
+
+    lcd_write_cmd(0x29);          /* DISPON */
+    Delay_ms(20);
+    LCD_BLK(1);
     ST7789_Fill(0x0000);
 }
 

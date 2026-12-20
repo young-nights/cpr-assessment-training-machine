@@ -43,6 +43,17 @@ int main(void)
     Battery_EnableCharge();
     UART_Print("[REMOTE] LVGL init done\r\n");
 
+    /* Color bars: R G B W K — 2s to verify panel */
+    {
+        extern void ST7789_Fill(uint16_t c);
+        extern void Delay_ms(uint32_t ms);
+        ST7789_Fill(0xF800); UART_Print("[LCD] RED\r\n");   Delay_ms(600);
+        ST7789_Fill(0x07E0); UART_Print("[LCD] GREEN\r\n"); Delay_ms(600);
+        ST7789_Fill(0x001F); UART_Print("[LCD] BLUE\r\n");  Delay_ms(600);
+        ST7789_Fill(0xFFFF); UART_Print("[LCD] WHITE\r\n"); Delay_ms(600);
+        ST7789_Fill(0x0000); UART_Print("[LCD] BLACK\r\n"); Delay_ms(300);
+    }
+
     lv_user_gui_init();
     UART_Print("[REMOTE] GUI loaded\r\n");
 
