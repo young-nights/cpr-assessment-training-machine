@@ -24,7 +24,10 @@ env = Environment(tools = ['mingw'],
     LINK = rtconfig.LINK, LINKFLAGS = rtconfig.LFLAGS)
 env.PrependENVPath('PATH', rtconfig.EXEC_PATH)
 
-env.AppendUnique(CPPDEFINES = [])
+# Device / HAL family defines — previously only lived in the RT-Thread Studio
+# .cproject (preprocessor list); required for the standalone scons build.
+env.AppendUnique(CPPDEFINES = ['SOC_FAMILY_STM32', 'SOC_SERIES_STM32F1',
+                               'STM32F103xE', 'USE_HAL_DRIVER'])
 
 Export('RTT_ROOT')
 Export('rtconfig')
