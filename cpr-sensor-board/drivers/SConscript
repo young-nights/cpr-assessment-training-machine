@@ -1,0 +1,16 @@
+# drivers: RT-Thread board-layer drivers (board.c, drv_*)
+from building import *
+
+cwd = GetCurrentDir()
+
+src = Glob('*.c')
+
+path = [
+    cwd,
+    cwd + '/include',
+    cwd + '/include/config',
+]
+
+group = DefineGroup('drivers', src, depend=[''], CPPPATH=path)
+
+Return('group')

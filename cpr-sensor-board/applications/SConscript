@@ -1,0 +1,20 @@
+# applications: sensor board application layer (sensor_main + mac* modules)
+from building import *
+
+cwd = GetCurrentDir()
+
+src = Glob('*.c')  # sensor_main.c
+
+subs = ['macBSP', 'macMPU', 'macNRF', 'macSYS', 'macTask']
+path = [cwd]
+for s in subs:
+    src += Glob(s + '/Src/*.c')   # macBSP/macNRF/macSYS layout
+    src += Glob(s + '/Scr/*.c')   # macMPU layout
+    src += Glob(s + '/*.c')       # macTask layout (flat)
+    inc = cwd + '/' + s + '/Inc'
+    if os.path.isdir(inc):
+        path.append(inc)
+
+group = DefineGroup('applications', src, depend=[''], CPPPATH=path)
+
+Return('group')
